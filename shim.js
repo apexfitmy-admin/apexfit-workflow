@@ -1,0 +1,75 @@
+/* APEXFIT: Supabase adapter.
+   The app was first built for a host that offered window.claude.use('db'|'user'|'assets'|'downloads').
+   This file gives the same small API on top of Supabase (Auth + Postgres + Storage + Realtime),
+   so the app code stays almost unchanged. */
+(function(){
+const CFG=window.APEXFIT_CONFIG||{};
+const sb=window.supabase.createClient(CFG.SUPABASE_URL,CFG.SUPABASE_ANON_KEY);
+window.__sb=sb;
+const BUCKET='images';
+window.__blob=id=>sb.storage.from(BUCKET).getPublicUrl(id).data.publicUrl;
+
+/* ---------- login screen ---------- */
+let session=null,ready;const readyP=new Promise(r=>ready=r);
+const css=`#lg{position:fixed;inset:0;z-index:99;background:#0b0b0b;display:flex;align-items:center;justify-content:center;padding:16px;font-family:"Schibsted Grotesk",system-ui,sans-serif}
+#lg form{background:#fff;color:#0b0b0b;border-radius:16px;padding:24px;width:min(380px,100%);border-top:6px solid #ffd400}
+#lg h1{margin:0;font-size:32px;letter-spacing:-.5px}#lg h1 span{color:#0b0b0b;background:#ffd400;padding:0 6px;border-radius:6px}
+#lg p{margin:6px 0 16px;color:#5f5f5a;font-size:14px}#lg label{display:block;font-size:14px;font-weight:600;margin:10px 0 4px}
+#lg input{width:100%;min-height:44px;padding:8px 10px;border:1px solid #d6d6d0;border-radius:8px;font:inherit;font-size:16px;box-sizing:border-box}
+#lg button{width:100%;min-height:46px;margin-top:16px;border:0;border-radius:10px;background:#ffd400;color:#0b0b0b;font:inherit;font-weight:700;font-size:16px;cursor:pointer}
+#lg .lk{background:none;margin-top:8px;font-weight:600;text-decoration:underline;min-height:36px}#lg .er{color:#c0283c;font-size:14px;margin-top:10px;min-height:1em}`;
+function showLogin(mode){let el=document.getElementById('lg');if(!el){const st=document.createElement('style');st.textContent=css;document.head.appendChild(st);el=document.createElement('div');el.id='lg';document.body.appendChild(el)}
+ const up=mode==='up';
+ el.innerHTML=`<form><h1><span>APEXFIT</span></h1><p>${up?'Create your staff account. After that, choose your team and wait for Account to approve.':'Sign in with your staff email and password.'}</p>
+ <label for="lg_e">Email</label><input id="lg_e" type="email" autocomplete="email" required>
+ <label for="lg_p">Password</label><input id="lg_p" type="password" autocomplete="${up?'new-password':'current-password'}" minlength="6" required>
+ <button type="submit">${up?'Create Account':'Sign In'}</button><button type="button" class="lk" id="lg_sw">${up?'I already have an account':'New staff? Create an account'}</button>
+ ${up?'':'<button type="button" class="lk" id="lg_fp">Forgot password</button>'}<div class="er" id="lg_er" role="alert"></div></form>`;
+ const er=t=>el.querySelector('#lg_er').textContent=t;
+ el.querySelector('#lg_sw').onclick=()=>showLogin(up?'in':'up');
+ const fp=el.querySelector('#lg_fp');if(fp)fp.onclick=async()=>{const e=el.querySelector('#lg_e').value.trim();if(!e)return er('Enter your email first');const {error}=await sb.auth.resetPasswordForEmail(e,{redirectTo:location.origin+location.pathname});er(error?error.message:'Password reset email sent. Check your inbox.')};
+ el.querySelector('form').onsubmit=async ev=>{ev.preventDefault();er('');const e=el.querySelector('#lg_e').value.trim(),p=el.querySelector('#lg_p').value;
+  const r=up?await sb.auth.signUp({email:e,password:p}):await sb.auth.signInWithPassword({email:e,password:p});
+  if(r.error)return er(r.error.message);if(up&&!r.data.session)return er('Account created. Check your email to confirm, then sign in.')}}
+function hideLogin(){const el=document.getElementById('lg');if(el)el.remove()}
+function addSignOut(){const w=document.querySelector('.who');if(!w||document.getElementById('soBtn'))return;const b=document.createElement('button');b.id='soBtn';b.textContent='Sign Out';b.onclick=async()=>{await sb.auth.signOut();location.reload()};w.insertBefore(b,w.firstChild)}
+
+sb.auth.onAuthStateChange((ev,s)=>{
+ if(ev==='PASSWORD_RECOVERY'){const np=prompt('Enter a new password (at least 6 characters)');if(np)sb.auth.updateUser({password:np}).then(({error})=>alert(error?error.message:'Password updated'))}
+ if(s&&!session){session=s;hideLogin();ready(s);setTimeout(addSignOut,0)}
+ else if(!s&&session){location.reload()}});
+sb.auth.getSession().then(({data})=>{if(data.session){session=data.session;ready(data.session);document.addEventListener('DOMContentLoaded',addSignOut);setTimeout(addSignOut,500)}else{const go=()=>showLogin('in');document.body?go():document.addEventListener('DOMContentLoaded',go)}});
+
+/* ---------- db: documents in table public.docs(path, coll, data) ---------- */
+const subs=new Set();let tmr=null;
+const err=e=>({code:(e&&(e.code||e.message))||'error'});
+const snapDoc=(path,row)=>({id:path.split('/').pop(),exists:!!row,data:()=>row?JSON.parse(JSON.stringify(row.data)):undefined});
+async function getDoc(path){const {data,error}=await sb.from('docs').select('path,data').eq('path',path).maybeSingle();if(error)throw err(error);return snapDoc(path,data)}
+async function getColl(coll){const {data,error}=await sb.from('docs').select('path,data').eq('coll',coll);if(error)throw err(error);const docs=(data||[]).map(r=>snapDoc(r.path,r));return{docs,size:docs.length,empty:!docs.length,metadata:{fromCache:false}}}
+function refreshAll(){clearTimeout(tmr);tmr=setTimeout(()=>subs.forEach(s=>s.run()),150)}
+function subscribe(fetcher,ok,bad){const s={run:()=>fetcher().then(ok,e=>bad&&bad(e))};subs.add(s);s.run();return()=>subs.delete(s)}
+let chan=null;function ensureChan(){if(chan)return;chan=sb.channel('docs-all').on('postgres_changes',{event:'*',schema:'public',table:'docs'},refreshAll).subscribe()}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshAll()});
+const docRef=path=>({id:path.split('/').pop(),path,
+ get:()=>getDoc(path),
+ set:async v=>{const {error}=await sb.from('docs').upsert({path,data:JSON.parse(JSON.stringify(v)),updated_at:new Date().toISOString()});if(error)throw err(error);refreshAll()},
+ update:async v=>{const cur=await getDoc(path);if(!cur.exists)throw{code:'not-found'};const {error}=await sb.from('docs').update({data:{...cur.data(),...v},updated_at:new Date().toISOString()}).eq('path',path);if(error)throw err(error);refreshAll()},
+ delete:async()=>{const {error}=await sb.from('docs').delete().eq('path',path);if(error)throw err(error);refreshAll()},
+ onSnapshot:(ok,bad)=>{ensureChan();return subscribe(()=>getDoc(path),ok,bad)}});
+const db={doc:docRef,collection:coll=>({doc:id=>docRef(coll+'/'+id),get:()=>getColl(coll),onSnapshot:(ok,bad)=>{ensureChan();return subscribe(()=>getColl(coll),ok,bad)}})};
+
+/* ---------- user ---------- */
+const user={id:async()=>session.user.id,
+ isOwner:async()=>{const {data}=await sb.rpc('is_owner');return !!data},
+ profiles:async ids=>{const {data}=await sb.from('profiles').select('id,email').in('id',ids);const o={};(data||[]).forEach(r=>o[r.id]={name:r.email});return o}};
+
+/* ---------- assets (Supabase Storage, bucket "images") ---------- */
+const assets={upload:async(blob,opt)=>{const id=[...crypto.getRandomValues(new Uint8Array(16))].map(b=>b.toString(16).padStart(2,'0')).join('');
+ const {error}=await sb.storage.from(BUCKET).upload(id,blob,{contentType:(opt&&opt.type)||blob.type||'image/jpeg',upsert:false});if(error)throw err(error);return{id}}};
+
+/* ---------- downloads ---------- */
+const downloads={save:async({filename,data})=>{const u=URL.createObjectURL(data);const a=document.createElement('a');a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}};
+
+const NS={db,user,assets,downloads};
+window.claude={use:async name=>{await readyP;return NS[name]||null}};
+})();
