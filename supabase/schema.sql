@@ -88,6 +88,11 @@ create policy docs_delete on public.docs for delete to authenticated using (
   end);
 create policy profiles_select on public.profiles for select to authenticated using (public.is_admin() or id = auth.uid());
 
+-- ---------- API access (needed when "Grant API access to new tables automatically" is off) ----------
+grant usage on schema public to anon, authenticated;
+grant select, insert, update, delete on public.docs to authenticated;
+grant select on public.profiles to authenticated;
+
 -- ---------- realtime ----------
 do $$ begin
   if not exists (select 1 from pg_publication_tables where pubname='supabase_realtime' and tablename='docs') then
