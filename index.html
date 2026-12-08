@@ -276,9 +276,9 @@ function dash(all){const names=[...new Set(all.map(j=>String(j.salesName||'').tr
  return `<div class="tools"><select id="dMon"><option value="">All Months</option>${mons.map(m=>`<option value="${m}"${m===dMon?' selected':''}>${ymL(m)}</option>`).join('')}</select>
  <select id="dSales"><option value="">All Sales</option>${names.map(n=>`<option${n===dSales?' selected':''}>${esc(n)}</option>`).join('')}</select></div>
  ${me&&me.role==='SALES'?kpiPanel(me.name,dMon):dSales?kpiPanel(dSales,dMon):kpiTable(salesNames(),dMon)}
- <section class="panel"><h3>Total Sales: Submit Job To Delivery</h3><p class="s">Jobs in progress${dMon?' · '+ymL(dMon):''}${dSales?' · '+esc(dSales):''}. Month is based on job submit date.</p>
- <div class="hero">${rm(tot)}</div>
- <div class="sum" style="margin:8px 0 0"><div><b>${P.length}</b><span>Jobs In Progress</span></div><div><b>${sum(P,pcs)}</b><span>Pcs</span></div><div><b>${rm(pd)}</b><span>Payment Received</span></div><div><b class="${tot-pd>0?'neg':''}">${rm(tot-pd)}</b><span>Unpaid Balance</span></div><div><b>${rm(sum(D,sAmt))}</b><span>Completed (${D.length} Jobs)</span></div></div></section>
+ <section class="panel"><h3>Total Sales: Submit Job To Completed</h3><p class="s">All jobs from Submit Job onwards, including completed${dSales?' · '+esc(dSales):' · all Sales'}${dMon?' · '+ymL(dMon):''}. Month is based on job submit date.</p>
+ <div class="hero">${rm(tot+sum(D,sAmt))}</div>
+ <div class="sum" style="margin:8px 0 0"><div><b>${P.length+D.length}</b><span>Total Jobs</span></div><div><b>${rm(tot)}</b><span>In Progress (${P.length} Jobs)</span></div><div><b>${rm(sum(D,sAmt))}</b><span>Completed (${D.length} Jobs)</span></div><div><b>${sum(P,pcs)+sum(D,pcs)}</b><span>Pcs</span></div><div><b>${rm(pd+sum(D,paid))}</b><span>Payment Received</span></div><div><b class="${tot+sum(D,sAmt)-pd-sum(D,paid)>0?'neg':''}">${rm(tot+sum(D,sAmt)-pd-sum(D,paid))}</b><span>Unpaid Balance</span></div></div></section>
  <section class="panel"><h3>Sales By Status</h3><p class="s">Sales value and number of jobs at each process</p>
  ${rows.map((r,x)=>`<div class="brow${r.done?' done':''}" title="${esc(r.g)}: ${r.n} jobs, ${rm(r.s)}"><span>${r.done?'':x+2+'. '}${esc(r.g)}</span><div class="tr"><i style="width:${r.s/mx*100}%"></i></div><span class="n">${rm(r.s)} · ${r.n} Jobs</span></div>`).join('')}</section>
  ${salesChart(dSales||'')}
