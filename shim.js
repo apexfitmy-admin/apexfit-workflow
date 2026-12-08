@@ -15,7 +15,9 @@ const css=`#lg{position:fixed;inset:0;z-index:99;background:#0b0b0b;display:flex
 #lg form{background:#fff;color:#0b0b0b;border-radius:16px;padding:24px;width:min(380px,100%);border-top:6px solid #ffd400}
 #lg h1{margin:0;font-size:32px;letter-spacing:-.5px}#lg h1 span{color:#0b0b0b;background:#ffd400;padding:0 6px;border-radius:6px}
 #lg p{margin:6px 0 16px;color:#5f5f5a;font-size:14px}#lg label{display:block;font-size:14px;font-weight:600;margin:10px 0 4px}
-#lg input{width:100%;min-height:44px;padding:8px 10px;border:1px solid #d6d6d0;border-radius:8px;font:inherit;font-size:16px;box-sizing:border-box}
+#lg input{width:100%;min-height:44px;padding:8px 10px;border:1px solid #333;border-radius:8px;font:inherit;font-size:16px;box-sizing:border-box;background:#151515;color:#fff;caret-color:#ffd400;color-scheme:dark}
+#lg input:focus{outline:3px solid #ffd400;outline-offset:1px}#lg input::placeholder{color:#9a9a94}
+#lg input:-webkit-autofill{-webkit-text-fill-color:#fff;-webkit-box-shadow:0 0 0 1000px #151515 inset;caret-color:#ffd400}
 #lg button{width:100%;min-height:46px;margin-top:16px;border:0;border-radius:10px;background:#ffd400;color:#0b0b0b;font:inherit;font-weight:700;font-size:16px;cursor:pointer}
 #lg .lk{background:none;margin-top:8px;font-weight:600;text-decoration:underline;min-height:36px}#lg .er{color:#c0283c;font-size:14px;margin-top:10px;min-height:1em}`;
 function showLogin(mode){let el=document.getElementById('lg');if(!el){const st=document.createElement('style');st.textContent=css;document.head.appendChild(st);el=document.createElement('div');el.id='lg';document.body.appendChild(el)}
