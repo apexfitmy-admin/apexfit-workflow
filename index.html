@@ -31,6 +31,7 @@ label{display:block;font-size:14px;font-weight:600;margin-bottom:4px}
 .who .new{background:var(--em);color:#0b0b0b}
 .tabs{display:flex;gap:4px;padding:0 max(4vw,16px);border-bottom:1px solid var(--ln);overflow-x:auto}
 .tabs button{background:none;border-radius:0;border-bottom:3px solid transparent;flex:none}.tabs button[aria-selected=true]{border-color:var(--em);color:var(--ink);font-weight:800}
+.bnr{background:#fff5b8;border:1px solid var(--em);border-radius:12px;padding:10px 14px;margin:0 0 12px;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;color:#111}.memo{border-left:4px solid var(--em)}.memo.rd{border-left-color:var(--ln);opacity:.85}.memo pre{white-space:pre-wrap;font:inherit;margin:8px 0}.rdl{font-size:13px;color:var(--mut)}
 .tabs .n{display:inline-block;min-width:22px;padding:0 6px;margin-left:6px;border-radius:11px;background:var(--pk);color:var(--pkI);font-size:13px}
 main{padding:20px max(4vw,16px) 60px}
 .note{background:var(--pk);color:var(--pkI);padding:10px 14px;border-radius:10px;margin-bottom:16px;font-size:15px}
@@ -101,12 +102,13 @@ h5{margin:14px 0 0;font-size:15px;border-bottom:2px solid var(--em);padding-bott
 @media(prefers-reduced-motion:no-preference){.dr{animation:sl .18s ease-out}@keyframes sl{from{transform:translateX(30px);opacity:.6}}}
 </style></head><body>
 <header class="top"><div class="brand">APEXFIT<small>Jersey Sublimation Workflow</small></div>
-<div class="who"><span id="meLbl"></span><button id="swRole" class="ghost" style="border-color:rgba(255,255,255,.5)">Switch Role</button><button class="new" id="newBtn">+ New Mockup</button><button class="new" id="jsBtn">+ Submit Job</button></div></header>
+<div class="who"><button id="bell" class="ghost" aria-label="Notifications" style="border-color:rgba(255,255,255,.5)">🔔 <span id="nBell">0</span></button><span id="meLbl"></span><button id="swRole" class="ghost" style="border-color:rgba(255,255,255,.5)">Switch Role</button><button class="new" id="newBtn">+ New Mockup</button><button class="new" id="jsBtn">+ Submit Job</button></div></header>
 <nav class="tabs" role="tablist">
 <button data-v="dash" role="tab">Dashboard</button>
 <button data-v="mine" role="tab">Tasks<span class="n" id="nMine">0</span></button>
 <button data-v="list" role="tab">List Order</button>
 <button data-v="board" role="tab">Job Progress</button>
+<button data-v="memo" role="tab">Memo<span class="n" id="nMemo" hidden>0</span></button>
 <button data-v="team" role="tab" id="tabTeam" hidden>Team<span class="n" id="nReq" hidden>0</span></button>
 </nav>
 <main id="main"><p class="empty">Loading…</p></main>
@@ -155,7 +157,7 @@ const paid=j=>(j.payments||[]).reduce((a,p)=>a+(+p.amount||0),0);
 const sAmt=j=>+j.js?.salesAmount||0;
 let me=null;const loadLocalMe=()=>{try{me=JSON.parse(localStorage.getItem('apx_me'));if(me&&!ROLES[me.role])me.role=me.role==='POLA'?'OPERATION':me.role==='ADMIN'?'ACCOUNT':'SALES'}catch(e){}};
 let user=null,uid=null,isOwn=false,authed=false,rolesLoaded=false,roles={},reqs={},fin={},myReq=null,preview='',pvName='',pn={},finSub=false,reqEdit=false;
-let kpi={},dMon=ym(Date.now()),dSales='',fLs='',conn='wait',jobs={},db=null,view='mine',openId=null,mode=null,dirty=false,q='',fSt='',live=false;
+let memos={},mreads={},nPrev=null,memoSub=false,kpi={},dMon=ym(Date.now()),dSales='',fLs='',conn='wait',jobs={},db=null,view='mine',openId=null,mode=null,dirty=false,q='',fSt='',live=false;
 try{view=localStorage.getItem('apx_view')||'mine'}catch(e){}
 const hc=()=>!me||!['ACCOUNT'].includes(me.role);
 const realAdmin=()=>isOwn||(authed&&roles[uid]&&['ACCOUNT','ADMIN'].includes(roles[uid].role));
@@ -191,14 +193,16 @@ function card(j){const s=ST[SI[j.stage]]||ST[0];const d=dLeft(j.dueDate);const m
  <span class="m"><span>${esc(s.t)}</span><span>${esc(j.code)}</span><span>${pcs(j)} pcs</span><span>${esc(j.salesName)}</span>
  ${d===null?'':`<span class="${d<3&&j.stage!=='siap'?'late':''}">${d<0?`${-d} Days Late`:d===0?'Today':d+' Days Left'}</span>`}</span>
  ${j.stage==='mockup'&&(j.mockups||[]).length?`<span class="pill p" style="margin-top:6px">Revision v${j.mockups.length+1}</span>`:''}</button>`}
-function renderMain(){if(view==='team'){const ae=document.activeElement;if(ae&&ae.closest&&ae.closest('#main')&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName))return}
+function renderMain(){if(view==='team'||view==='memo'){const ae=document.activeElement;if(ae&&ae.closest&&ae.closest('#main')&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName))return}
  let all=Object.values(jobs).sort((a,b)=>(a.dueDate||'9').localeCompare(b.dueDate||'9'));
  if(me&&me.role==='SALES')all=all.filter(j=>sameS(j,me.name));
  const myQ=all.filter(j=>me&&j.stage!=='siap'&&(ST[SI[j.stage]].r===me.role));
  $('#nMine').textContent=myQ.length;
+ const unr=unreadMemos(),nb=myQ.length+unr.length;$('#nMemo').textContent=unr.length;$('#nMemo').hidden=!unr.length;$('#nBell').textContent=nb;document.title=(nb?'('+nb+') ':'')+'APEXFIT Workflow';notifyNew(myQ,unr);
  document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===view));
  $('#meLbl').textContent=me?`${me.name} · ${ROLES[me.role]}`:'';
- let h=live?'':`<p class="note">${conn==='wait'?'Connecting to database…':'Database unreachable. Check your internet connection and refresh. Changes now are temporary.'}</p>`;
+ let h=(unr.length&&view!=='memo'?`<div class="bnr"><span><b>${unr.length} Unread Memo${unr.length>1?'s':''}</b> from Account. Please open and press Read.</span><button class="pri" data-a="goMemo">Open Memo</button></div>`:'')+(live?'':`<p class="note">${conn==='wait'?'Connecting to database…':'Database unreachable. Check your internet connection and refresh. Changes now are temporary.'}</p>`);
+ if(view==='memo'){h+=memoView(myQ);$('#main').innerHTML=h;return}
  if(view==='mine'){
   h+=`<div class="sum"><div><b>${myQ.length}</b><span>Jobs Waiting For ${me?ROLES[me.role]:''}</span></div>
   <div><b>${myQ.filter(j=>{const d=dLeft(j.dueDate);return d!==null&&d<3}).length}</b><span>Due In 3 Days / Late</span></div>
@@ -247,12 +251,33 @@ function gate(){const box=$('#pickBox');
   box.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{r=b.dataset.g;draw()});
   $('#g_go').onclick=()=>{const nm=$('#g_n').value.trim().toUpperCase();if(!r||!nm)return toast('Choose a team and enter your name');db.doc('requests/'+uid).set({name:nm,role:r,at:Date.now()}).then(()=>{reqEdit=false;myReq={name:nm,role:r};gate()}).catch(()=>toast('Send failed. Check your connection and try again.'))}};draw()}
  $('#pk').classList.add('on')}
+const memoList=()=>Object.values(memos).sort((a,b)=>(b.at||0)-(a.at||0));
+const isRead=(m,u)=>!!mreads[(u||uid)+'_'+m.id];
+const unreadMemos=()=>uid&&me?memoList().filter(m=>m.byUid!==uid&&!isRead(m)):[];
+function subMemo(){if(memoSub||!db)return;memoSub=true;
+ db.collection('memos').onSnapshot(sn=>{const n={};sn.docs.forEach(d=>{const v=d.data()||{};n[d.id]={id:d.id,title:String(v.title||''),body:String(v.body||''),by:String(v.by||''),byUid:String(v.byUid||''),at:+v.at||0}});memos=n;renderMain()},()=>{});
+ db.collection('memoreads').onSnapshot(sn=>{const n={};sn.docs.forEach(d=>{const v=d.data()||{};n[d.id]={name:String(v.name||''),at:+v.at||0}});mreads=n;renderMain()},()=>{})}
+function notifyNew(myQ,unr){const ids=new Set(myQ.map(j=>j.id).concat(unr.map(m=>'m'+m.id)));
+ if(nPrev&&live){const nt=myQ.filter(j=>!nPrev.has(j.id)),nm=unr.filter(m=>!nPrev.has('m'+m.id));
+  const msg=nm.length?'New Memo: '+nm[0].title:nt.length?(nt.length>1?nt.length+' new tasks for you':'New task: '+nt[0].jobName):'';
+  if(msg){toast(msg);try{if(window.Notification&&Notification.permission==='granted'&&document.hidden)new Notification('APEXFIT',{body:msg,icon:'favicon-32.png'})}catch(e){}}}
+ if(live&&me)nPrev=ids}
+function memoView(myQ){const adm=realAdmin(),L=memoList(),mem=Object.entries(roles||{}).filter(([i,r])=>r&&r.name);
+ const perm=window.Notification?Notification.permission:'na';
+ let h=`<section class="panel"><h3>Notifications</h3><p class="s">${myQ.length?`You have <b>${myQ.length}</b> job${myQ.length>1?'s':''} waiting for your action.`:'No jobs waiting for your action.'} ${myQ.length?'<button data-a="goTasks">Open Tasks</button>':''}</p>
+ ${perm==='default'?'<p class="s">Get a pop-up on this device when a new task or memo comes in (while the app is open in a tab). <button class="pri" data-a="notiOn">Turn On Notifications</button></p>':perm==='granted'?'<p class="s">Device notifications: On.</p>':perm==='denied'?'<p class="s">Device notifications are blocked in this browser. Allow them in browser settings to get pop-ups.</p>':''}</section>`;
+ if(adm)h+=`<section class="panel"><h3>Create Memo</h3><p class="s">Every team member must press Read. You can see who has read it.</p><div class="g2" style="margin-top:10px">${fld('mm_t','Title','')}${fld('mm_b','Message','','area',1)}<div class="w"><button class="pri" data-a="memoNew">Send Memo</button></div></div></section>`;
+ h+=L.length?L.map(m=>{const rd=m.byUid===uid||isRead(m);const who=mem.filter(([i])=>i!==m.byUid);const done=who.filter(([i])=>isRead(m,i));
+  return `<section class="panel memo${rd?' rd':''}"><h3>${esc(m.title)}</h3><p class="rdl">From ${esc(m.by)} · ${esc(new Date(m.at).toLocaleString('en-MY',{dateStyle:'medium',timeStyle:'short'}))}</p><pre>${esc(m.body)}</pre>
+  ${m.byUid===uid?'':rd?`<p class="rdl">✓ You read this ${esc(new Date(mreads[uid+'_'+m.id].at).toLocaleString('en-MY',{dateStyle:'medium',timeStyle:'short'}))}</p>`:`<button class="pri" data-a="memoRead" data-id="${esc(m.id)}">Read</button>`}
+  ${adm?`<p class="rdl" style="margin-top:8px"><b>Read ${done.length} / ${who.length}</b>${who.length?' · '+who.map(([i,r])=>(isRead(m,i)?'✓ ':'✗ ')+esc(r.name)).join(', '):''}</p><button class="dang" data-a="memoDel" data-id="${esc(m.id)}">Delete Memo</button>`:''}</section>`}).join('')
+  :'<p class="empty">No memos yet.</p>';return h}
 function subFin(){if(finSub||!db)return;finSub=true;db.collection('fin').onSnapshot(sn=>{const n={};sn.docs.forEach(d=>n[d.id]=d.data());fin=n;renderMain()},()=>{})}
 let reqSub=false;function subReq(){if(reqSub||!db)return;reqSub=true;db.collection('requests').onSnapshot(sn=>{const n={};sn.docs.forEach(d=>{const v=d.data()||{};n[d.id]={name:String(v.name||''),role:String(v.role||'')}});reqs=n;const c=$('#nReq');c.textContent=sn.size;c.hidden=!sn.size;renderMain()},()=>{})}
 function applyMe(){if(!authed)return;const mine=roles[uid];
  if(isOwn)me={role:preview||'ACCOUNT',name:preview==='SALES'&&pvName?pvName:(mine&&mine.name)||'ACCOUNT'};else if(mine&&(ROLES[mine.role]||mine.role==='ADMIN'))me={role:mine.role==='ADMIN'?'ACCOUNT':mine.role,name:String(mine.name||'')};else me=null;
  $('#swRole').hidden=!isOwn;$('#swRole').textContent='View As…';$('#tabTeam').hidden=!realAdmin();
- if(me){$('#pk').classList.remove('on');if(realAdmin())subReq();if(realAdmin()||me.role==='ACCOUNT')subFin()}else if(rolesLoaded||isOwn)gate();
+ if(me){$('#pk').classList.remove('on');subMemo();if(realAdmin())subReq();if(realAdmin()||me.role==='ACCOUNT')subFin()}else if(rolesLoaded||isOwn)gate();
  renderMain();if(openId&&!dirty&&me)renderDrawer()}
 
 /* ---------- dashboard ---------- */
@@ -570,6 +595,12 @@ const A={
  printed(){if(!can('LOGISTICS'))return toast('Only Logistics can mark Ready To Delivery');act(openId,null,'Ready to delivery'+(val('a_note')?': '+val('a_note'):''),'delivery')},
  done(){const m=val('a_meth');if(!m)return toast('Choose a delivery method');act(openId,j=>{j.ship={method:m,track:val('a_track'),at:nowStr()};j.deliveredAt=Date.now()},'Delivered ('+m+(val('a_track')?' · '+val('a_track'):'')+')'+(val('a_note')?': '+val('a_note'):''),'siap')},
  addPay(){const a=+val('p_amt');if(!a)return toast('Enter an amount');act(openId,j=>{j.payments=j.payments||[];j.payments.push({label:'Balance '+(j.payments.filter(p=>p.src!=='js').length+1),amount:a,date:val('p_date'),ref:val('p_ref'),ok:true})},'Payment '+rm(a)+' recorded')},
+ goMemo(){view='memo';renderMain()},goTasks(){view='mine';renderMain()},
+ notiOn(){try{Notification.requestPermission().then(()=>renderMain())}catch(e){toast('Not supported in this browser')}},
+ memoNew(){const t=val('mm_t'),b=val('mm_b');if(!t)return toast('Enter a title');const id='m'+Date.now();const d={title:t,body:b,by:me.name,byUid:uid,at:Date.now()};
+  db.doc('memos/'+id).set(d).then(()=>{toast('Memo sent');memos[id]={id,...d};renderMain()}).catch(()=>toast('Could not send memo. Run the memo SQL update in Supabase first.'))},
+ memoRead(a){const id=a.dataset.id,k=uid+'_'+id,d={m:id,name:me.name,at:Date.now()};mreads[k]=d;renderMain();db.doc('memoreads/'+k).set(d).then(()=>toast('Marked as read')).catch(()=>{delete mreads[k];renderMain();toast('Could not save. Try again.')})},
+ memoDel(a){const id=a.dataset.id;if(!confirm('Delete this memo?'))return;db.doc('memos/'+id).delete().then(()=>toast('Memo deleted')).catch(()=>toast('No access'))},
  pfPick(a){pfF=a.dataset.f;renderMain()},
  pfSave(){const d={sleeve:{},body:{},mat:{},collar:{},neck:{}};document.querySelectorAll('[data-pr]').forEach(i=>{const [k,o]=i.dataset.pr.split('|'),v=i.value===''?null:+i.value;if(o){if(v)d[k][o]=v}else d[k]=v||0});
   const f=pfF;fin['price_'+f]=d;if(!db||!authed){renderMain();return toast('Saved in this browser only')}
@@ -600,7 +631,7 @@ document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if($('#sv').c
 $('#newBtn').onclick=()=>{if(!me)return pickRole();openId=null;mode='new';$('#ov').classList.add('on');renderDrawer()};
 $('#jsBtn').onclick=()=>{if(!me)return pickRole();openId=null;mode='newjs';pendId=mkId();$('#ov').classList.add('on');renderDrawer()};
 $('#dlBtn').onclick=dlSheet;$('#pdfBtn').onclick=dlPdf;$('#svX').onclick=()=>$('#sv').classList.remove('on');
-$('#swRole').onclick=()=>pickRole();
+$('#swRole').onclick=()=>pickRole();$('#bell').onclick=()=>{view='memo';renderMain()};
 
 function pickRole(){if(authed&&!isOwn){if(!me)gate();return}
  if(authed&&isOwn){const box=$('#pickBox');box.innerHTML=`<h2 style="margin:0 0 4px;font-size:28px">View As</h2><p style="margin:0;color:var(--mut)">You are Account (owner). Choose a role to see the app as that staff.</p><div class="roles">${Object.entries(ROLES).map(([k,v])=>`<button aria-pressed="${k===(preview||'ACCOUNT')}" data-pv="${k}">${v}</button>`).join('')}</div><div id="pvS" ${preview==='SALES'?'':'hidden'}><p style="margin:14px 0 0;color:var(--mut)">Choose which Sales to view as:</p><div class="roles">${salesNames().map(n=>`<button aria-pressed="${preview==='SALES'&&n===pvName}" data-pn="${esc(n)}">${esc(n)}</button>`).join('')||'<p style="color:var(--mut)">No Sales staff yet.</p>'}</div></div>`;
