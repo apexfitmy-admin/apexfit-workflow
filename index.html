@@ -202,7 +202,7 @@ function renderMain(force){if(!force&&(view==='team'||view==='memo'||view==='das
  const unr=unreadMemos(),nb=myQ.length+unr.length;$('#nMemo').textContent=unr.length;$('#nMemo').hidden=!unr.length;$('#nBell').textContent=nb;document.title=(nb?'('+nb+') ':'')+'APEXFIT Workflow';notifyNew(myQ,unr);
  document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===view));
  $('#meLbl').textContent=me?`${me.name} · ${ROLES[me.role]}`:'';
- let h=(unr.length&&view!=='memo'?`<div class="bnr"><span><b>${unr.length} Unread Memo${unr.length>1?'s':''}</b> from Account. Please open and press Read.</span><button class="pri" data-a="goMemo">Open Memo</button></div>`:'')+(live?'':`<p class="note">${conn==='wait'?'Connecting to database…':'Database unreachable. Check your internet connection and refresh. Changes now are temporary.'}</p>`);
+ let h=(unr.length&&view!=='memo'?`<div class="bnr"><span><b>${unr.length} Unread Memo${unr.length>1?'s':''}</b> Please open and press Read.</span><button class="pri" data-a="goMemo">Open Memo</button></div>`:'')+(live?'':`<p class="note">${conn==='wait'?'Connecting to database…':'Database unreachable. Check your internet connection and refresh. Changes now are temporary.'}</p>`);
  if(view==='memo'){h+=memoView(myQ);$('#main').innerHTML=h;return}
  if(view==='mine'){
   h+=`<div class="sum"><div><b>${myQ.length}</b><span>Jobs Waiting For ${me?ROLES[me.role]:''}</span></div>
@@ -245,7 +245,7 @@ function team(){const rq=Object.entries(reqs),mb=Object.entries(roles).filter(([
  <section class="panel"><h3>Access Requests (${rq.length})</h3><p class="s">Staff who open the app for the first time appear here. Check their email before approving.</p>
  ${rq.length?`<div class="scroll" style="margin-top:10px"><table><thead><tr><th>Email</th><th>App Name</th><th>Role</th><th></th></tr></thead><tbody>${rq.map(([i,r])=>`<tr><td>${acct(i)}</td><td><input value="${esc(r.name)}" style="width:160px" aria-label="Name"></td><td>${rs(r.role)}</td><td><button class="pri" data-a="tApprove" data-id="${esc(i)}">Approve</button> <button class="dang" data-a="tReject" data-id="${esc(i)}">Reject</button></td></tr>`).join('')}</tbody></table></div>`:'<p class="empty" style="padding:16px">No new requests.</p>'}</section>
  <section class="panel"><h3>Staff (${mb.length})</h3><p class="s">Change roles or remove staff who have left.</p>
- ${mb.length?`<div class="scroll" style="margin-top:10px"><table><thead><tr><th>Email</th><th>App Name</th><th>Role</th><th></th></tr></thead><tbody>${mb.map(([i,r])=>`<tr><td>${acct(i)}</td><td><input value="${esc(r.name)}" style="width:160px" aria-label="Name"></td><td>${rs(r.role)}</td><td><button data-a="tSave" data-id="${esc(i)}">Save</button> <button class="dang" data-a="tRemove" data-id="${esc(i)}">Remove</button></td></tr>`).join('')}</tbody></table></div>`:'<p class="empty" style="padding:16px">No approved staff yet.</p>'}</section>${payroll(mb,acct)}`}
+ ${mb.length?`<div class="scroll" style="margin-top:10px"><table><thead><tr><th>Email</th><th>App Name</th><th>Role</th><th>HOD (Can Send Memo)</th><th></th></tr></thead><tbody>${mb.map(([i,r])=>`<tr><td>${acct(i)}</td><td><input value="${esc(r.name)}" style="width:160px" aria-label="Name"></td><td>${rs(r.role)}</td><td><select class="hodSel" aria-label="HOD" style="width:100px">${['NO','YES'].map(o=>`<option${(r.hod?'YES':'NO')===o?' selected':''}>${o}</option>`).join('')}</select></td><td><button data-a="tSave" data-id="${esc(i)}">Save</button> <button class="dang" data-a="tRemove" data-id="${esc(i)}">Remove</button></td></tr>`).join('')}</tbody></table></div>`:'<p class="empty" style="padding:16px">No approved staff yet.</p>'}</section>${payroll(mb,acct)}`}
 let payM=ym(Date.now());const payOpen=new Set();
 const payOf=i=>fin['pay_'+i]||{};
 function payCalc(p,m){const b=+p.basic||0,epf=p.epf==='YES'?b*(+p.epfPct||0)/100:0;
@@ -282,6 +282,7 @@ function gate(){const box=$('#pickBox');
   box.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{r=b.dataset.g;draw()});
   $('#g_go').onclick=()=>{const nm=$('#g_n').value.trim().toUpperCase();if(!r||!nm)return toast('Choose a team and enter your name');db.doc('requests/'+uid).set({name:nm,role:r,at:Date.now()}).then(()=>{reqEdit=false;myReq={name:nm,role:r};gate()}).catch(()=>toast('Send failed. Check your connection and try again.'))}};draw()}
  $('#pk').classList.add('on')}
+const isHod=()=>!!me&&(me.role==='ACCOUNT'&&realAdmin()||!preview&&!!(roles[uid]&&roles[uid].hod));
 const memoList=()=>Object.values(memos).sort((a,b)=>(b.at||0)-(a.at||0));
 const isRead=(m,u)=>!!mreads[(u||uid)+'_'+m.id];
 const unreadMemos=()=>uid&&me?memoList().filter(m=>m.byUid!==uid&&!isRead(m)):[];
@@ -293,7 +294,7 @@ function notifyNew(myQ,unr){const nk=me?me.role+'|'+me.name:'';if(nk!==window.__
   const msg=nm.length?'New Memo: '+nm[0].title:nt.length?(nt.length>1?nt.length+' new tasks for you':'New task: '+nt[0].jobName):'';
   if(msg){toast(msg);try{if(window.Notification&&Notification.permission==='granted'&&document.hidden)new Notification('APEXFIT',{body:msg,icon:'favicon-32.png'})}catch(e){}}}
  if(live&&me)nPrev=ids}
-function memoView(myQ){const adm=realAdmin(),L=memoList(),mem=Object.entries(roles||{}).filter(([i,r])=>r&&r.name);
+function memoView(myQ){const adm=isHod(),L=memoList(),mem=Object.entries(roles||{}).filter(([i,r])=>r&&r.name);
  const perm=window.Notification?Notification.permission:'na';
  let h=`<section class="panel"><h3>Notifications</h3><p class="s">${myQ.length?`You have <b>${myQ.length}</b> job${myQ.length>1?'s':''} waiting for your action.`:'No jobs waiting for your action.'} ${myQ.length?'<button data-a="goTasks">Open Tasks</button>':''}</p>
  ${perm==='default'?'<p class="s">Get a pop-up on this device when a new task or memo comes in (while the app is open in a tab). <button class="pri" data-a="notiOn">Turn On Notifications</button></p>':perm==='granted'?'<p class="s">Device notifications: On.</p>':perm==='denied'?'<p class="s">Device notifications are blocked in this browser. Allow them in browser settings to get pop-ups.</p>':''}</section>`;
@@ -301,13 +302,13 @@ function memoView(myQ){const adm=realAdmin(),L=memoList(),mem=Object.entries(rol
  h+=L.length?L.map(m=>{const rd=m.byUid===uid||isRead(m);const who=mem.filter(([i])=>i!==m.byUid);const done=who.filter(([i])=>isRead(m,i));
   return `<section class="panel memo${rd?' rd':''}"><h3>${esc(m.title)}</h3><p class="rdl">From ${esc(m.by)} · ${esc(new Date(m.at).toLocaleString('en-MY',{dateStyle:'medium',timeStyle:'short'}))}</p><pre>${esc(m.body)}</pre>
   ${m.byUid===uid?'':rd?`<p class="rdl">✓ You read this ${esc(new Date(mreads[uid+'_'+m.id].at).toLocaleString('en-MY',{dateStyle:'medium',timeStyle:'short'}))}</p>`:`<button class="pri" data-a="memoRead" data-id="${esc(m.id)}">Read</button>`}
-  ${adm?`<p class="rdl" style="margin-top:8px"><b>Read ${done.length} / ${who.length}</b>${who.length?' · '+who.map(([i,r])=>(isRead(m,i)?'✓ ':'✗ ')+esc(r.name)).join(', '):''}</p><button class="dang" data-a="memoDel" data-id="${esc(m.id)}">Delete Memo</button>`:''}</section>`}).join('')
+  ${adm?`<p class="rdl" style="margin-top:8px"><b>Read ${done.length} / ${who.length}</b>${who.length?' · '+who.map(([i,r])=>(isRead(m,i)?'✓ ':'✗ ')+esc(r.name)).join(', '):''}</p>${m.byUid===uid||me.role==='ACCOUNT'&&realAdmin()?`<button class="dang" data-a="memoDel" data-id="${esc(m.id)}">Delete Memo</button>`:''}`:''}</section>`}).join('')
   :'<p class="empty">No memos yet.</p>';return h}
 function subFin(){if(finSub||!db)return;finSub=true;db.collection('fin').onSnapshot(sn=>{const n={};sn.docs.forEach(d=>n[d.id]=d.data());fin=n;renderMain()},()=>{})}
 let reqSub=false;function subReq(){if(reqSub||!db)return;reqSub=true;db.collection('requests').onSnapshot(sn=>{const n={};sn.docs.forEach(d=>{const v=d.data()||{};n[d.id]={name:String(v.name||''),role:String(v.role||'')}});reqs=n;const c=$('#nReq');c.textContent=sn.size;c.hidden=!sn.size;renderMain()},()=>{})}
 function applyMe(){if(!authed)return;const mine=roles[uid];
  if(isOwn)me={role:preview||'ACCOUNT',name:preview&&pvName?pvName:(mine&&mine.name)||'ACCOUNT'};else if(mine&&(ROLES[mine.role]||mine.role==='ADMIN'))me={role:mine.role==='ADMIN'?'ACCOUNT':mine.role,name:String(mine.name||'')};else me=null;
- $('#swRole').hidden=!isOwn;$('#swRole').textContent='View As…';$('#tabTeam').hidden=!realAdmin()||me&&me.role!=='ACCOUNT';
+ $('#swRole').hidden=!isOwn;$('#swRole').textContent='View As…';$('#tabTeam').hidden=!realAdmin()||me&&me.role!=='ACCOUNT';$('[data-v="memo"]').hidden=!isHod();
  if(me){$('#pk').classList.remove('on');subMemo();if(realAdmin())subReq();if(realAdmin()||me.role==='ACCOUNT')subFin()}else if(rolesLoaded||isOwn)gate();
  renderMain();if(openId&&!dirty&&me)renderDrawer()}
 
@@ -709,8 +710,8 @@ const A={
  tApprove(b){const id=b.dataset.id,tr=b.closest('tr'),r=tr.querySelector('select').value,n=tr.querySelector('input').value.trim().toUpperCase();if(!ROLES[r]||!n)return toast('Choose a role and enter a name');
   const m={...roles,[id]:{name:n,role:r}};db.doc('config/roles').set({members:m}).then(()=>db.doc('requests/'+id).delete()).then(()=>toast(n+' approved as '+ROLES[r])).catch(()=>toast('Save failed. Only Account (Editor) can approve.'))},
  tReject(b){db.doc('requests/'+b.dataset.id).delete().then(()=>toast('Request rejected')).catch(()=>toast('Failed'))},
- tSave(b){const id=b.dataset.id,tr=b.closest('tr'),r=tr.querySelector('select').value,n=tr.querySelector('input').value.trim().toUpperCase();if(!ROLES[r]||!n)return toast('Choose a role and enter a name');
-  db.doc('config/roles').set({members:{...roles,[id]:{name:n,role:r}}}).then(()=>toast('Saved')).catch(()=>toast('Save failed'))},
+ tSave(b){const id=b.dataset.id,tr=b.closest('tr'),r=tr.querySelector('select').value,hod=tr.querySelector('.hodSel').value==='YES',n=tr.querySelector('input').value.trim().toUpperCase();if(!ROLES[r]||!n)return toast('Choose a role and enter a name');
+  db.doc('config/roles').set({members:{...roles,[id]:{name:n,role:r,...(hod?{hod:true}:{})}}}).then(()=>toast('Saved')).catch(()=>toast('Save failed'))},
  tRemove(b){if(!b.dataset.c){b.dataset.c=1;b.textContent='Press Again To Remove';return}const m={...roles};delete m[b.dataset.id];db.doc('config/roles').set({members:m}).then(()=>toast('Staff removed')).catch(()=>toast('Failed'))},
  tMe(){const n=val('t_me').toUpperCase();if(!n)return toast('Enter a name');db.doc('config/roles').set({members:{...roles,[uid]:{name:n,role:'ACCOUNT'}}}).then(()=>toast('Name saved')).catch(()=>toast('Failed'))},
  setSt(){const k=val('ad_st');act(openId,null,'Account changed status to '+ST[SI[k]].t,k)},

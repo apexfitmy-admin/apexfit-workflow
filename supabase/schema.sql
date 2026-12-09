@@ -39,6 +39,10 @@ create or replace function public.is_admin() returns boolean language sql stable
   select auth.uid() is not null and (public.is_owner() or public.my_role() in ('ACCOUNT','ADMIN'))
 $$;
 grant execute on function public.is_owner(), public.is_member(), public.is_admin(), public.my_role() to authenticated;
+create or replace function public.is_hod() returns boolean language sql stable security definer set search_path=public as $$
+  select auth.uid() is not null and coalesce((select (data->'members'->(auth.uid()::text)->>'hod')::boolean from public.docs where path='config/roles'),false)
+$$;
+grant execute on function public.is_hod() to authenticated;
 
 -- ---------- row level security ----------
 alter table public.docs enable row level security;
@@ -66,7 +70,7 @@ create policy docs_insert on public.docs for insert to authenticated with check 
     when 'jobs' then public.is_member()
     when 'counters' then public.is_member()
     when 'imgs' then public.is_member()
-    when 'memos' then public.is_admin()
+    when 'memos' then public.is_admin() or public.is_hod()
     when 'memoreads' then public.is_admin() or starts_with(split_part(path,'/',2), auth.uid()::text || '_')
     else false
   end);
@@ -78,7 +82,7 @@ create policy docs_update on public.docs for update to authenticated using (
     when 'jobs' then public.is_member()
     when 'counters' then public.is_member()
     when 'imgs' then public.is_member()
-    when 'memos' then public.is_admin()
+    when 'memos' then public.is_admin() or public.is_hod()
     when 'memoreads' then public.is_admin() or starts_with(split_part(path,'/',2), auth.uid()::text || '_')
     else false
   end) with check (true);
@@ -88,7 +92,7 @@ create policy docs_delete on public.docs for delete to authenticated using (
     when 'requests' then public.is_admin() or path = 'requests/' || auth.uid()::text
     when 'fin' then public.is_admin()
     when 'config' then public.is_admin()
-    when 'memos' then public.is_admin()
+    when 'memos' then public.is_admin() or public.is_hod()
     when 'memoreads' then public.is_admin()
     else public.is_member()
   end);
