@@ -348,6 +348,7 @@ const dBul=j=>j.dStat?`<span class="dbul ${j.dStat==='FINAL MOCKUP'?'fin':'prog'
 const desBox=j=>{const mineD=me&&me.role==='DESIGNER'?String(me.name||'').toUpperCase():'';const ns=desNames();if(mineD&&!ns.includes(mineD))ns.push(mineD);
  return `<div class="g2" style="margin-bottom:10px"><div><label for="a_des">Designer In Charge</label>${sel('a_des',ns,j.designer||mineD)}</div><div><label for="a_dst">Form Status</label>${sel('a_dst',['ON PROGRESS','FINAL MOCKUP'],j.dStat||'ON PROGRESS')}</div><div class="w"><button data-a="desSave">Save Designer & Status</button> ${dBul(j)}</div></div>`};
 const pvNames=r=>r==='SALES'?salesNames():[...new Set(Object.entries(roles||{}).filter(([i,x])=>x&&x.role===r&&i!==uid).map(([i,x])=>String(x.name||'').trim().toUpperCase()).filter(Boolean))].sort();
+const jobT=j=>{const n=String((j.js&&j.js.jobName)||j.jobName||'').trim();return n?n+' - '+pcs(j)+'PCS':''};
 const sameS=(j,n)=>!n||String(j.salesName||'').trim().toUpperCase()===n.toUpperCase();
 function salesChart(name){const d=new Date();const ks=[];for(let k=5;k>=0;k--)ks.push(ym(new Date(d.getFullYear(),d.getMonth()-k,1)));
  const js=Object.values(jobs).filter(j=>sameS(j,name));
@@ -532,8 +533,8 @@ function sheet(j){const s=j.js||{},L=legacyList(s),t=pcs(j),d=v=>esc(v||'—');c
  const row=a=>`<tr>${a.map(z=>`<th>${z}</th>`).join('')}</tr><tr>${a.map(z=>`<td class="big">${sz[z]||''}</td>`).join('')}</tr>`;
  const sumK=SZ.Kids.reduce((a,z)=>a+(+sz[z]||0),0);
  return `<div class="sheet" id="sheet"><div class="hd"><div><b>APEXFIT</b> &nbsp;JOBSHEET</div><div>${esc(j.code)}</div><div>DUE DATE: ${fmtD(s.dateNeeded||j.dueDate)}</div></div>
- <table><tr><th>TEAM (SALES)</th><th>TITLE</th><th>JOB + PCS</th><th>DELIVERY METHOD</th><th>DATE SEND TO PRODUCTION</th></tr>
- <tr><td>${d(j.salesName)}</td><td class="big">${d(s.jobName||j.jobName)}</td><td class="big">${t} PCS</td><td>${d(s.delivery)}</td><td>${fmtD(j.pola?.dateSend)}</td></tr></table>
+ <table><tr><th>TEAM (SALES)</th><th>TITLE</th><th>PCS</th><th>DELIVERY METHOD</th><th>DATE SEND TO PRODUCTION</th></tr>
+ <tr><td>${d(j.salesName)}</td><td class="big">${d(jobT(j))}</td><td class="big">${t} PCS</td><td>${d(s.delivery)}</td><td>${fmtD(j.pola?.dateSend)}</td></tr></table>
  <div class="two"><table><tr><th colspan="2" class="cap">SALES DEPARTMENT</th></tr><tr><th style="width:35%">SALES</th><td>${d(j.salesName)}</td></tr><tr><th>JOBSHEET</th><td>${d(j.jsBy||j.salesName)}</td></tr><tr><th>SUBMIT DATE</th><td>${j.submittedAt?new Date(j.submittedAt).toLocaleDateString('en-GB'):'—'}</td></tr></table>
  <table><tr><th colspan="2" class="cap">DETAIL OF DELIVERY</th></tr><tr><th style="width:30%">NAME</th><td>${d(s.customerName)}</td></tr><tr><th>ADDRESS</th><td>${d(s.address)}</td></tr><tr><th>TEL. NO</th><td>${d(s.phone)}</td></tr></table></div>
  <table><tr><th>NECK TYPES</th><th>SLEEVES</th><th>BODY TYPES</th><th>MATERIAL</th></tr><tr><td>${d(s.neck)}</td><td>${d(s.sleeve)}</td><td>${d(s.body)}</td><td class="big">${d(s.material)}</td></tr></table>
@@ -589,7 +590,7 @@ function invoice(j){const s=j.js||{},sz=s.sizes||{},q=Object.values(sz).reduce((
 Tel: ${esc(co.tel)}</div></div></div><div class="xttl"><div class="xbig">INVOICE</div><div class="xno">${esc(j.invNo||'')}</div></div></div>
  <div class="xbd"><div class="xmeta"><div class="xcard"><span class="xlbl">BILL TO</span><b>${esc(s.customerName||j.customer||'—')}</b><div style="white-space:pre-line">${esc(s.address||'')}</div><div>${esc(s.phone||j.phone||'')}</div></div>
  <div class="xcard xdet"><span class="xlbl">INVOICE DETAILS</span><table><tr><td>Invoice No.</td><td>${esc(j.invNo||'')}</td></tr><tr><td>Your Ref.</td><td>${esc(j.code||'')}</td></tr><tr><td>Date</td><td>${dmy(dt)}</td></tr><tr><td>Terms</td><td>${termDays(j)} Days</td></tr><tr><td>Due Date</td><td>${due}</td></tr></table></div></div>
- <div class="xjn"><span class="xlbl" style="display:inline;margin-right:6px">JOB</span><b>${esc(s.jobName||j.jobName||'')}</b></div>
+ <div class="xjn"><span class="xlbl" style="display:inline;margin-right:6px">JOB</span><b>${esc(jobT(j))}</b></div>
  <table class="xit"><thead><tr><th style="width:40px" class="xc">#</th><th>DESCRIPTION</th><th style="width:60px" class="xc">QTY</th><th style="width:60px" class="xc">UOM</th><th style="width:100px" class="xr">PRICE</th><th style="width:110px" class="xr">TOTAL</th></tr></thead><tbody>
  ${it.map((r,k)=>`<tr><td class="xc">${k+1}</td><td><b>${esc(r.d)}</b></td><td class="xc">${r.q}</td><td class="xc">PCS</td><td class="xr">${RMf(r.u)}</td><td class="xr">${RMf(r.a)}</td></tr>`).join('')}</tbody></table>
  <div class="xbot"><div class="xpay"><span class="xlbl">PAYMENT</span><div class="xpq">${qr}<div>Cheque / transfer payable to:<br><b>${esc(co.bank)}</b></div></div><span class="xlbl">NOTES</span>1. After 70% deposit payment is received, the ordered goods will be processed for two weeks.<br>2. Goods sold are neither returnable nor refundable.</div>
