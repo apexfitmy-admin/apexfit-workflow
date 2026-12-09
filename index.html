@@ -109,6 +109,7 @@ h5{margin:14px 0 0;font-size:15px;border-bottom:2px solid var(--em);padding-bott
 <button data-v="mine" role="tab">Tasks<span class="n" id="nMine">0</span></button>
 <button data-v="list" role="tab">List Order</button>
 <button data-v="board" role="tab">Job Progress</button>
+<button data-v="exp" role="tab" id="tabExp" hidden>Expenses</button>
 <button data-v="memo" role="tab">Memo<span class="n" id="nMemo" hidden>0</span></button>
 <button data-v="team" role="tab" id="tabTeam" hidden>Team<span class="n" id="nReq" hidden>0</span></button>
 </nav>
@@ -198,7 +199,7 @@ function card(j){const s=ST[SI[j.stage]]||ST[0];const d=dLeft(j.dueDate);const m
  <span class="m"><span>${esc(s.t)}</span><span>${esc(j.code)}</span><span>${pcs(j)} pcs</span><span>${esc(j.salesName)}</span>${j.designer&&gOf(j)<=3?`<span>🎨 ${esc(j.designer)}</span>`:''}${gOf(j)===3?aBul(j):gOf(j)<3?dBul(j):''}
  ${d===null?'':`<span class="${d<3&&j.stage!=='siap'?'late':''}">${d<0?`${-d} Days Late`:d===0?'Today':d+' Days Left'}</span>`}</span>
  ${j.stage==='mockup'&&(j.mockups||[]).length?`<span class="pill p" style="margin-top:6px">Revision v${j.mockups.length+1}</span>`:''}</button>`}
-function renderMain(force){if(!force&&(view==='team'||view==='memo'||view==='dash')){const ae=document.activeElement;if(ae&&ae.closest&&ae.closest('#main')&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName)&&!['dMon','dSales'].includes(ae.id))return}
+function renderMain(force){if(!force&&(view==='team'||view==='memo'||view==='dash'||view==='exp')){const ae=document.activeElement;if(ae&&ae.closest&&ae.closest('#main')&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName)&&!['dMon','dSales'].includes(ae.id))return}
  let all=Object.values(jobs).sort((a,b)=>(a.dueDate||'9').localeCompare(b.dueDate||'9'));
  if(me&&me.role==='SALES')all=all.filter(j=>sameS(j,me.name));
  const myQ=all.filter(j=>me&&j.stage!=='siap'&&(ST[SI[j.stage]].r===me.role)&&(me.role!=='DESIGNER'||!j.designer||!me.name||j.designer===String(me.name).toUpperCase()));
@@ -220,7 +221,7 @@ function renderMain(force){if(!force&&(view==='team'||view==='memo'||view==='das
   h+=`<div class="board">${lanes.map(gi=>{let l=all.filter(j=>gOf(j)===gi);if(gi===7&&r==='DESIGNER')l=l.filter(j=>dPart(j,mn));if(gi===7&&r==='OPERATION')l=l.filter(j=>opBy(j)===mn);
    const pc=gi===1&&r==='OPERATION'?`<div class="bnr" style="margin:4px 0 8px"><b style="font-size:20px">${l.reduce((a,j)=>a+pcs(j),0)} Pcs</b><span>Upcoming</span></div>`:'';
    return `<section class="lane"><h3>${gi<7?LANES.indexOf(gi)+1+'. ':''}${esc(GR[gi])} <span>${l.length} job</span></h3>${pc}${l.map(j=>gi===7&&r==='DESIGNER'?card(j).replace('</button>',`<span class="pill p" style="margin-top:6px">${dPart(j,mn)}</span></button>`):card(j)).join('')||'<p style="font-size:13px;color:var(--mut);margin:4px">Empty</p>'}</section>`}).join('')}</div>`;
- }else if(view==='team'&&realAdmin()&&me.role==='ACCOUNT'){h+=team()}else if(view==='dash'||view==='team'){h+=dash(all)}else{
+ }else if(view==='exp'&&realAdmin()&&me.role==='ACCOUNT'){h+=expPanel()}else if(view==='team'&&realAdmin()&&me.role==='ACCOUNT'){h+=team()}else if(view==='dash'||view==='team'){h+=dash(all)}else{
   const isS=me&&me.role==='SALES',sNames=[...new Set(all.map(j=>String(j.salesName||'').trim().toUpperCase()).filter(Boolean))].sort();
   const rows=all.filter(j=>(!fSt||String(gOf(j))===fSt)&&(isS||!fLs||sameS(j,fLs))&&(!q||[j.jobName,j.code,j.salesName,j.js?.customerName,j.js?.material,j.js?.neck,j.neck].join(' ').toLowerCase().includes(q)));
   let T={p:0,s:0,y:0,b:0,c:0};rows.forEach(j=>{T.p+=pcs(j);T.s+=sAmt(j);T.y+=paid(j);T.b+=sAmt(j)-paid(j);T.c+=buy(j)});
@@ -317,7 +318,7 @@ function subFin(){if(finSub||!db)return;finSub=true;db.collection('fin').onSnaps
 let reqSub=false;function subReq(){if(reqSub||!db)return;reqSub=true;db.collection('requests').onSnapshot(sn=>{const n={};sn.docs.forEach(d=>{const v=d.data()||{};n[d.id]={name:String(v.name||''),role:String(v.role||'')}});reqs=n;const c=$('#nReq');c.textContent=sn.size;c.hidden=!sn.size;renderMain()},()=>{})}
 function applyMe(){if(!authed)return;const mine=roles[uid];
  if(isOwn)me={role:preview||'ACCOUNT',name:preview&&pvName?pvName:(mine&&mine.name)||'ACCOUNT'};else if(mine&&(ROLES[mine.role]||mine.role==='ADMIN'))me={role:mine.role==='ADMIN'?'ACCOUNT':mine.role,name:String(mine.name||'')};else me=null;
- $('#swRole').hidden=!isOwn;$('#swRole').textContent='View As…';$('#tabTeam').hidden=!realAdmin()||me&&me.role!=='ACCOUNT';$('[data-v="memo"]').hidden=!isHod();
+ $('#swRole').hidden=!isOwn;$('#swRole').textContent='View As…';$('#tabTeam').hidden=!realAdmin()||me&&me.role!=='ACCOUNT';$('[data-v="memo"]').hidden=!isHod();$('#tabExp').hidden=!(me&&me.role==='ACCOUNT'&&realAdmin());
  if(me){$('#pk').classList.remove('on');subMemo();if(realAdmin())subReq();if(realAdmin()||me.role==='ACCOUNT')subFin()}else if(rolesLoaded||isOwn)gate();
  renderMain();if(openId&&!dirty&&me)renderDrawer()}
 
@@ -394,18 +395,21 @@ const EXPCAT=['SALARY','RENT','UTILITIES','DELIVERY / POSTAGE','MARKETING / ADS'
 const exps=()=>Object.entries(fin).filter(([k])=>k.startsWith('exp_')).map(([k,v])=>({id:k,...v})).sort((a,b)=>String(b.d).localeCompare(String(a.d)));
 const pCost=j=>{const f=fin[j.id];if(f&&f.p!=null)return +f.p||0;if(j.purchase)return +j.purchase||0;return j.js?autoCost(j).total:0};
 function pnlM(k){const l=Object.values(jobs).filter(j=>gOf(j)>=1&&ym(j.submittedAt||j.createdAt)===k);const s=l.reduce((a,j)=>a+sAmt(j),0),c=l.reduce((a,j)=>a+pCost(j),0),e=exps().filter(x=>String(x.d).slice(0,7)===k).reduce((a,x)=>a+(+x.amt||0),0);return{k,s,c,e,p:s-c-e}}
+function expPanel(){const lbl=dMon?ymL(dMon):'All Months';const ex=exps().filter(x=>!dMon||String(x.d).slice(0,7)===dMon);
+ const byC={};ex.forEach(x=>byC[x.cat]=(byC[x.cat]||0)+(+x.amt||0));
+ return monSel()+`<section class="panel"><h3>Daily Expenses · ${esc(lbl)}</h3><p class="s">Only Account can see and add expenses.</p>
+ <div class="g2" style="margin-top:10px">${fld('ex_d','Date',new Date(Date.now()+288e5).toISOString().slice(0,10),'date')}<div><label for="ex_c">Category</label>${sel('ex_c',EXPCAT,'')}</div>${fld('ex_t','Description','')}${fld('ex_a','Amount (RM)','','number')}<div class="w"><button class="pri" data-a="expAdd">Add Expense</button></div></div>
+ ${ex.length?`<div class="scroll" style="margin-top:12px"><table><thead><tr><th>Date</th><th>Category</th><th>Description</th><th style="text-align:right">Amount</th><th></th></tr></thead><tbody>${ex.map(x=>`<tr><td>${esc(fmtD(x.d))}</td><td>${esc(x.cat)}</td><td>${esc(x.desc)}</td><td style="text-align:right">${rm(x.amt)}</td><td><button class="dang" data-a="expDel" data-id="${esc(x.id)}">Delete</button></td></tr>`).join('')}<tr class="grp"><td colspan="3"><b>Total</b></td><td style="text-align:right"><b>${rm(ex.reduce((a,x)=>a+(+x.amt||0),0))}</b></td><td></td></tr></tbody></table></div>`:'<p class="empty" style="padding:14px">No expenses yet.</p>'}</section>${ex.length?`<section class="panel"><h3>Expenses By Category · ${esc(lbl)}</h3><div class="sum" style="margin-top:10px">${Object.entries(byC).sort((a,b)=>b[1]-a[1]).map(([c,v])=>tile(rm(v),esc(c))).join('')}</div></section>`:''}`}
 function pnl(){const d=new Date(),ks=[];for(let k=5;k>=0;k--)ks.push(ym(new Date(d.getFullYear(),d.getMonth()-k,1)));
  const M=ks.map(pnlM),cur=dMon?pnlM(dMon):M.reduce((a,m)=>({s:a.s+m.s,c:a.c+m.c,e:a.e+m.e,p:a.p+m.p}),{s:0,c:0,e:0,p:0});
  const mx=Math.max(1,...M.map(m=>Math.max(m.s,m.c+m.e))),r0=v=>rm(v).replace('.00','');const lbl=dMon?ymL(dMon):'Last 6 Months';
  const ex=exps().filter(x=>!dMon||String(x.d).slice(0,7)===dMon);
- return `<section class="panel"><h3>Profit & Loss · ${esc(lbl)}</h3><p class="s">Sales (jobs from Submit Job, by submit month) minus Purchase Cost (factory, auto or edited) minus Expenses.</p>
+ return `<section class="panel"><h3>Profit & Loss · ${esc(lbl)}</h3><p class="s">Sales (jobs from Submit Job, by submit month) minus Purchase Cost (factory, auto or edited) minus Expenses (add them in the Expenses tab).</p>
  <div class="sum" style="margin:10px 0 0">${tile(rm(cur.s),'Sales')}${tile(rm(cur.c),'Purchase Cost')}${tile(rm(cur.s-cur.c),'Gross Profit')}${tile(rm(cur.e),'Expenses')}${tile(rm(cur.p),'Net Profit',cur.p<0?'neg':'')}</div>
  <p class="s" style="margin-top:14px"><i class="lgs py"></i>Sales &nbsp; <i class="lgs bl"></i>Purchase Cost + Expenses &nbsp; · Net profit under each month</p>
  <div class="cols">${M.map(m=>`<div class="col" title="${ymL(m.k)}: Sales ${rm(m.s)} · Cost ${rm(m.c)} · Expenses ${rm(m.e)} · Net ${rm(m.p)}"><div style="display:flex;gap:3px;align-items:flex-end;height:100%;width:100%;justify-content:center"><i class="py" style="height:${m.s/mx*85}%;width:40%;max-width:36px"></i><i class="bl" style="height:${(m.c+m.e)/mx*85}%;width:40%;max-width:36px"></i></div></div>`).join('')}</div>
  <div class="xl">${M.map(m=>`<div><b>${ymL(m.k).split(' ')[0]}</b><span class="${m.p<0?'late':''}">${m.p<0?'-':''}${r0(Math.abs(m.p))}</span></div>`).join('')}</div></section>
- <section class="panel"><h3>Daily Expenses · ${esc(lbl)}</h3><p class="s">Only Account can see and add expenses.</p>
- <div class="g2" style="margin-top:10px">${fld('ex_d','Date',new Date(Date.now()+288e5).toISOString().slice(0,10),'date')}<div><label for="ex_c">Category</label>${sel('ex_c',EXPCAT,'')}</div>${fld('ex_t','Description','')}${fld('ex_a','Amount (RM)','','number')}<div class="w"><button class="pri" data-a="expAdd">Add Expense</button></div></div>
- ${ex.length?`<div class="scroll" style="margin-top:12px"><table><thead><tr><th>Date</th><th>Category</th><th>Description</th><th style="text-align:right">Amount</th><th></th></tr></thead><tbody>${ex.map(x=>`<tr><td>${esc(fmtD(x.d))}</td><td>${esc(x.cat)}</td><td>${esc(x.desc)}</td><td style="text-align:right">${rm(x.amt)}</td><td><button class="dang" data-a="expDel" data-id="${esc(x.id)}">Delete</button></td></tr>`).join('')}<tr class="grp"><td colspan="3"><b>Total</b></td><td style="text-align:right"><b>${rm(ex.reduce((a,x)=>a+(+x.amt||0),0))}</b></td><td></td></tr></tbody></table></div>`:'<p class="empty" style="padding:14px">No expenses yet.</p>'}</section>`}
+`}
 function salesDash(all){const names=[...new Set(all.map(j=>String(j.salesName||'').trim().toUpperCase()).filter(Boolean))].sort();
  const mons=[...new Set(all.map(j=>ym(j.submittedAt||j.createdAt)).concat(ym(Date.now())))].sort().reverse();
  const F=all.filter(j=>(!dMon||ym(j.submittedAt||j.createdAt)===dMon)&&sameS(j,dSales));
