@@ -245,7 +245,34 @@ function team(){const rq=Object.entries(reqs),mb=Object.entries(roles).filter(([
  <section class="panel"><h3>Access Requests (${rq.length})</h3><p class="s">Staff who open the app for the first time appear here. Check their email before approving.</p>
  ${rq.length?`<div class="scroll" style="margin-top:10px"><table><thead><tr><th>Email</th><th>App Name</th><th>Role</th><th></th></tr></thead><tbody>${rq.map(([i,r])=>`<tr><td>${acct(i)}</td><td><input value="${esc(r.name)}" style="width:160px" aria-label="Name"></td><td>${rs(r.role)}</td><td><button class="pri" data-a="tApprove" data-id="${esc(i)}">Approve</button> <button class="dang" data-a="tReject" data-id="${esc(i)}">Reject</button></td></tr>`).join('')}</tbody></table></div>`:'<p class="empty" style="padding:16px">No new requests.</p>'}</section>
  <section class="panel"><h3>Staff (${mb.length})</h3><p class="s">Change roles or remove staff who have left.</p>
- ${mb.length?`<div class="scroll" style="margin-top:10px"><table><thead><tr><th>Email</th><th>App Name</th><th>Role</th><th></th></tr></thead><tbody>${mb.map(([i,r])=>`<tr><td>${acct(i)}</td><td><input value="${esc(r.name)}" style="width:160px" aria-label="Name"></td><td>${rs(r.role)}</td><td><button data-a="tSave" data-id="${esc(i)}">Save</button> <button class="dang" data-a="tRemove" data-id="${esc(i)}">Remove</button></td></tr>`).join('')}</tbody></table></div>`:'<p class="empty" style="padding:16px">No approved staff yet.</p>'}</section>`}
+ ${mb.length?`<div class="scroll" style="margin-top:10px"><table><thead><tr><th>Email</th><th>App Name</th><th>Role</th><th></th></tr></thead><tbody>${mb.map(([i,r])=>`<tr><td>${acct(i)}</td><td><input value="${esc(r.name)}" style="width:160px" aria-label="Name"></td><td>${rs(r.role)}</td><td><button data-a="tSave" data-id="${esc(i)}">Save</button> <button class="dang" data-a="tRemove" data-id="${esc(i)}">Remove</button></td></tr>`).join('')}</tbody></table></div>`:'<p class="empty" style="padding:16px">No approved staff yet.</p>'}</section>${payroll(mb,acct)}`}
+let payM=ym(Date.now());const payOpen=new Set();
+const payOf=i=>fin['pay_'+i]||{};
+function payCalc(p,m){const b=+p.basic||0,epf=p.epf==='YES'?b*(+p.epfPct||0)/100:0;
+ const adv=(p.adv||[]).filter(a=>String(a.d||'').slice(0,7)===m).reduce((x,a)=>x+(+a.amt||0),0);
+ const lt=+p.loanTotal||0,lm=+p.loanMonthly||0;let ld=0,bal=lt;
+ if(lt&&lm&&p.loanStart){const[y0,m0]=p.loanStart.split('-').map(Number),[y1,m1]=m.split('-').map(Number);const n=(y1-y0)*12+(m1-m0);
+  if(n>=0){const before=Math.max(0,lt-lm*n);ld=Math.min(lm,before);bal=before-ld}}
+ return{b,epf,adv,ld,bal,net:b-epf-adv-ld}}
+function payroll(mb,acct){const ms=[];const d=new Date();for(let k=-1;k<12;k++)ms.push(ym(new Date(d.getFullYear(),d.getMonth()-k,1)));
+ const rows=mb.map(([i,r])=>{const p=payOf(i);return{i,r,p,c:payCalc(p,payM)}});const T=rows.reduce((a,x)=>({b:a.b+x.c.b,e:a.e+x.c.epf,a:a.a+x.c.adv,l:a.l+x.c.ld,n:a.n+x.c.net}),{b:0,e:0,a:0,l:0,n:0});
+ const f=(i,k,l,v,t)=>`<div><label>${l}</label><input data-pay="${esc(i)}" data-k="${k}" type="${t||'text'}" ${t==='number'?'step="any" inputmode="decimal"':''} value="${esc(v??'')}"></div>`;
+ return `<section class="panel"><h3>Payroll</h3><p class="s">Only Account can see this. Net Salary = Basic − EPF − Advance (this month) − Loan Deduction.</p>
+ <div class="tools" style="margin-top:10px"><select id="payM">${ms.map(m=>`<option value="${m}"${m===payM?' selected':''}>${ymL(m)}</option>`).join('')}</select></div>
+ <div class="scroll"><table><thead><tr><th>App Name</th><th>Full Name</th><th>Role</th><th style="text-align:right">Basic</th><th style="text-align:right">EPF</th><th style="text-align:right">Advance</th><th style="text-align:right">Loan Deduction</th><th style="text-align:right">Net Salary</th><th>Bank</th></tr></thead><tbody>
+ ${rows.map(x=>`<tr><td><b>${esc(x.r.name)}</b></td><td>${esc(x.p.fullName||'—')}</td><td>${esc(ROLES[x.r.role]||x.r.role)}</td><td style="text-align:right">${rm(x.c.b)}</td><td style="text-align:right">${rm(x.c.epf)}</td><td style="text-align:right">${rm(x.c.adv)}</td><td style="text-align:right">${rm(x.c.ld)}</td><td style="text-align:right"><b class="${x.c.net<0?'neg':''}">${rm(x.c.net)}</b></td><td>${esc([x.p.bank,x.p.acctNo].filter(Boolean).join(' · ')||'—')}</td></tr>`).join('')}
+ <tr class="grp"><td colspan="3"><b>Total ${esc(ymL(payM))}</b></td><td style="text-align:right"><b>${rm(T.b)}</b></td><td style="text-align:right"><b>${rm(T.e)}</b></td><td style="text-align:right"><b>${rm(T.a)}</b></td><td style="text-align:right"><b>${rm(T.l)}</b></td><td style="text-align:right"><b>${rm(T.n)}</b></td><td></td></tr></tbody></table></div>
+ ${rows.map(({i,r,p,c})=>`<details class="pay" data-pd="${esc(i)}"${payOpen.has(i)?' open':''} style="margin-top:10px;border:1px solid var(--ln);border-radius:12px;padding:10px 14px"><summary style="cursor:pointer;font-weight:700">${esc(r.name)} · ${esc(p.fullName||acct(i))} · Net ${rm(c.net)}</summary>
+  <div class="g2" style="margin-top:10px">${f(i,'fullName','Full Name',p.fullName)}${f(i,'basic','Basic Salary (RM)',p.basic,'number')}
+  <div><label>EPF</label><select data-pay="${esc(i)}" data-k="epf">${['NO','YES'].map(o=>`<option${(p.epf||'NO')===o?' selected':''}>${o}</option>`).join('')}</select></div>${f(i,'epfPct','EPF % (Deducted From Basic)',p.epfPct??11,'number')}
+  ${f(i,'loanTotal','Loan Total (RM)',p.loanTotal,'number')}${f(i,'loanMonthly','Loan Deduction / Month (RM)',p.loanMonthly,'number')}${f(i,'loanStart','Loan Deduction Starts (Month)',p.loanStart,'month')}<div><label>Loan Balance After ${esc(ymL(payM))}</label><input disabled value="${rm(c.bal)}"></div>
+  ${f(i,'bankHolder','Account Holder Name',p.bankHolder)}${f(i,'bank',"Bank's Name",p.bank)}${f(i,'acctNo','Account Number',p.acctNo)}
+  <div class="w"><button class="pri" data-a="paySave" data-id="${esc(i)}">Save ${esc(r.name)}</button></div></div>
+  <h4 style="margin:14px 0 6px">Advance</h4>
+  <div class="g2"><div><label>Date</label><input type="date" id="adv_d_${esc(i)}" value="${new Date(Date.now()+288e5).toISOString().slice(0,10)}"></div><div><label>Amount (RM)</label><input type="number" step="any" id="adv_a_${esc(i)}"></div><div><label>Note</label><input id="adv_n_${esc(i)}"></div><div style="align-self:end"><button data-a="advAdd" data-id="${esc(i)}">Record Advance</button></div></div>
+  ${(p.adv||[]).length?`<div class="scroll" style="margin-top:8px"><table><thead><tr><th>Date</th><th>Note</th><th style="text-align:right">Amount</th><th></th></tr></thead><tbody>${p.adv.map((a,k)=>`<tr><td>${esc(fmtD(a.d))}</td><td>${esc(a.note||'')}</td><td style="text-align:right">${rm(a.amt)}</td><td><button class="dang" data-a="advDel" data-id="${esc(i)}" data-k="${k}">Delete</button></td></tr>`).join('')}</tbody></table></div>`:'<p class="s" style="margin-top:6px">No advance recorded.</p>'}
+ </details>`).join('')}</section>`}
+function paySet(i,v){fin['pay_'+i]=v;renderMain(true);if(db&&authed)db.doc('fin/pay_'+i).set(v).then(()=>toast('Saved')).catch(()=>toast('No access'))}
 function gate(){const box=$('#pickBox');
  if(myReq&&!reqEdit){box.innerHTML=`<h2 style="margin:0 0 6px;font-size:28px">Waiting For Approval</h2><p style="margin:0 0 14px">Your request as <b>${esc(ROLES[myReq.role]||myReq.role)}</b> (${esc(myReq.name)}) has been sent. The app opens automatically once Account approves.</p><button class="ghost" id="g_ed">Edit Request</button>`;
   $('#g_ed').onclick=()=>{reqEdit=true;gate()}}
@@ -620,6 +647,9 @@ const A={
   put(j);openId=id;mode=null;renderDrawer();toast('Mockup request sent')},
  editMk(){mode='mk';renderDrawer()},
  saveMk(){const o=readMockup();if(o)act(openId,j=>{Object.assign(j,o)},'Mockup details updated')},
+ paySave(a){const i=a.dataset.id,p={...payOf(i)};document.querySelectorAll(`[data-pay="${CSS.escape(i)}"]`).forEach(e=>{const k=e.dataset.k;p[k]=e.type==='number'?(e.value===''?null:+e.value):e.value.trim()});if(p.fullName)p.fullName=p.fullName.toUpperCase();payOpen.add(i);paySet(i,p)},
+ advAdd(a){const i=a.dataset.id,d=val('adv_d_'+i),am=+val('adv_a_'+i);if(!d||!am)return toast('Enter date and amount');const p={...payOf(i)};p.adv=[...(p.adv||[]),{d,amt:am,note:val('adv_n_'+i),at:Date.now(),by:me.name}].sort((x,y)=>String(y.d).localeCompare(String(x.d)));payOpen.add(i);paySet(i,p)},
+ advDel(a){const i=a.dataset.id,k=+a.dataset.k;if(!confirm('Delete this advance?'))return;const p={...payOf(i)};p.adv=(p.adv||[]).filter((x,n)=>n!==k);payOpen.add(i);paySet(i,p)},
  expAdd(){const d=val('ex_d'),c=val('ex_c'),t=val('ex_t'),a=+val('ex_a');if(!d||!a)return toast('Enter date and amount');const id='exp_'+Date.now(),v={d,cat:c||'OTHERS',desc:t,amt:a,by:me.name};fin[id]=v;renderMain();
   if(db&&authed)db.doc('fin/'+id).set(v).then(()=>toast('Expense added')).catch(()=>{delete fin[id];renderMain();toast('No access')})},
  expDel(a){const id=a.dataset.id;if(!confirm('Delete this expense?'))return;delete fin[id];renderMain();if(db&&authed)db.doc('fin/'+id).delete().catch(()=>toast('No access'))},
@@ -693,12 +723,12 @@ document.addEventListener('click',e=>{const sr=e.target.closest('[data-sales]');
  if(e.target.id==='ov')closeDr();if(e.target.id==='pk'&&authed&&isOwn)$('#pk').classList.remove('on')});
 document.addEventListener('input',e=>{if(e.target.closest('#dr'))dirty=true;if(e.target.id==='q'){q=e.target.value.toLowerCase();renderMain()}
  if(e.target.id==='j_amt'||e.target.id==='j_extra')e.target.dataset.man=1;if(e.target.dataset.sz!==undefined||/^j_(ppc|extra|kid)$/.test(e.target.id)||e.target.closest('#lrows'))calcJs()});
-document.addEventListener('change',e=>{if(e.target.id==='m_nn'){const b=document.getElementById('mk_nnbox');if(b)b.style.display=e.target.value==='YES'?'':'none'}if(e.target.classList&&e.target.classList.contains('lsz')){sortRows();syncSz();calcJs();e.target.focus();return}if(e.target.id==='fLs'){fLs=e.target.value;renderMain();return}if(e.target.id==='fSt'){fSt=e.target.value;renderMain()}if(e.target.id==='dMon'){dMon=e.target.value;renderMain()}if(e.target.id==='dSales'){dSales=e.target.value;renderMain()}});
+document.addEventListener('change',e=>{if(e.target.id==='m_nn'){const b=document.getElementById('mk_nnbox');if(b)b.style.display=e.target.value==='YES'?'':'none'}if(e.target.classList&&e.target.classList.contains('lsz')){sortRows();syncSz();calcJs();e.target.focus();return}if(e.target.id==='fLs'){fLs=e.target.value;renderMain();return}if(e.target.id==='fSt'){fSt=e.target.value;renderMain()}if(e.target.id==='dMon'){dMon=e.target.value;renderMain()}if(e.target.id==='payM'){payM=e.target.value;renderMain(true)}if(e.target.id==='dSales'){dSales=e.target.value;renderMain()}});
 document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if($('#sv').classList.contains('on'))$('#sv').classList.remove('on');else if($('#ov').classList.contains('on'))closeDr()});
 $('#newBtn').onclick=()=>{if(!me)return pickRole();openId=null;mode='new';$('#ov').classList.add('on');renderDrawer()};
 $('#jsBtn').onclick=()=>{if(!me)return pickRole();openId=null;mode='newjs';pendId=mkId();$('#ov').classList.add('on');renderDrawer()};
 $('#dlBtn').onclick=dlSheet;$('#pdfBtn').onclick=dlPdf;$('#svX').onclick=()=>$('#sv').classList.remove('on');
-$('#swRole').onclick=()=>pickRole();$('#bell').onclick=()=>{view='memo';renderMain()};
+$('#swRole').onclick=()=>pickRole();document.addEventListener('toggle',e=>{const d=e.target;if(d&&d.dataset&&d.dataset.pd){d.open?payOpen.add(d.dataset.pd):payOpen.delete(d.dataset.pd)}},true);$('#bell').onclick=()=>{view='memo';renderMain()};
 
 function pickRole(){if(authed&&!isOwn){if(!me)gate();return}
  if(authed&&isOwn){const box=$('#pickBox');box.innerHTML=`<h2 style="margin:0 0 4px;font-size:28px">View As</h2><p style="margin:0;color:var(--mut)">You are Account (owner). Choose a role to see the app as that staff.</p><div class="roles">${Object.entries(ROLES).map(([k,v])=>`<button aria-pressed="${k===(preview||'ACCOUNT')}" data-pv="${k}">${v}</button>`).join('')}</div><div id="pvS"></div>`;
