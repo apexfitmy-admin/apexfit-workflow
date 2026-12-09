@@ -155,7 +155,7 @@ const paid=j=>(j.payments||[]).reduce((a,p)=>a+(+p.amount||0),0);
 const sAmt=j=>+j.js?.salesAmount||0;
 let me=null;const loadLocalMe=()=>{try{me=JSON.parse(localStorage.getItem('apx_me'));if(me&&!ROLES[me.role])me.role=me.role==='POLA'?'OPERATION':me.role==='ADMIN'?'ACCOUNT':'SALES'}catch(e){}};
 let user=null,uid=null,isOwn=false,authed=false,rolesLoaded=false,roles={},reqs={},fin={},myReq=null,preview='',pvName='',pn={},finSub=false,reqEdit=false;
-let kpi={},dMon='',dSales='',fLs='',conn='wait',jobs={},db=null,view='mine',openId=null,mode=null,dirty=false,q='',fSt='',live=false;
+let kpi={},dMon=ym(Date.now()),dSales='',fLs='',conn='wait',jobs={},db=null,view='mine',openId=null,mode=null,dirty=false,q='',fSt='',live=false;
 try{view=localStorage.getItem('apx_view')||'mine'}catch(e){}
 const hc=()=>!me||!['ACCOUNT'].includes(me.role);
 const realAdmin=()=>isOwn||(authed&&roles[uid]&&['ACCOUNT','ADMIN'].includes(roles[uid].role));
@@ -289,7 +289,7 @@ function dash(all){const names=[...new Set(all.map(j=>String(j.salesName||'').tr
  const sum=(l,f)=>l.reduce((a,j)=>a+f(j),0);const tot=sum(P,sAmt),pd=sum(P,paid);
  const rows=GR.slice(1).map((g,x)=>{const l=F.filter(j=>gOf(j)===x+1);return{g,n:l.length,s:sum(l,sAmt),done:x===6}});const mx=Math.max(1,...rows.map(r=>r.s));
  const per=names.filter(n=>!dSales||n===dSales.toUpperCase()).map(n=>{const l=F.filter(j=>sameS(j,n));const p=l.filter(j=>{const g=gOf(j);return g>=1});return{n,a:l.length,s:sum(p,sAmt),y:sum(p,paid)}}).sort((a,b)=>b.s-a.s);
- return `<div class="tools"><select id="dMon"><option value="">All Months</option>${mons.map(m=>`<option value="${m}"${m===dMon?' selected':''}>${ymL(m)}</option>`).join('')}</select>
+ return `<div class="tools"><select id="dMon">${mons.map(m=>`<option value="${m}"${m===dMon?' selected':''}>${ymL(m)}${m===ym(Date.now())?' (This Month)':''}</option>`).join('')}<option value=""${dMon?'':' selected'}>All Months</option></select>
  <select id="dSales"><option value="">All Sales</option>${names.map(n=>`<option${n===dSales?' selected':''}>${esc(n)}</option>`).join('')}</select></div>
  ${me&&me.role==='SALES'?kpiPanel(me.name,dMon):dSales?kpiPanel(dSales,dMon):kpiTable(salesNames(),dMon)}
  <section class="panel"><h3>Total Sales: Submit Job To Completed</h3><p class="s">All jobs from Submit Job onwards, including completed${dSales?' · '+esc(dSales):' · all Sales'}${dMon?' · '+ymL(dMon):''}. Month is based on job submit date.</p>
