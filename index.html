@@ -347,10 +347,12 @@ const aBul=j=>j.stage==='artwork'?'<span class="dbul prog">PENDING</span>':'<spa
 const desNames=()=>[...new Set(Object.values(roles||{}).filter(x=>x&&x.role==='DESIGNER').map(x=>String(x.name||'').trim().toUpperCase()).concat(Object.values(jobs).map(j=>String(j.designer||'').toUpperCase())).filter(Boolean))].sort();
 const dBul=j=>j.dStat?`<span class="dbul ${j.dStat==='FINAL MOCKUP'?'fin':'prog'}">${esc(j.dStat)}</span>`:'';
 const desBox=j=>{const mineD=me&&me.role==='DESIGNER'?String(me.name||'').toUpperCase():'';const ns=desNames();if(mineD&&!ns.includes(mineD))ns.push(mineD);
- return `<div class="g2" style="margin-bottom:10px"><div><label for="a_des">Designer In Charge</label>${sel('a_des',ns,j.designer||mineD)}</div><div><label for="a_dst">Form Status</label>${sel('a_dst',['ON PROGRESS','FINAL MOCKUP'],j.dStat||'ON PROGRESS')}</div><div class="w">${upl('a_cimg','Collar / Neck Picture (For Jobsheet)',j.collarImg)}</div><div class="w"><button data-a="desSave">Save Designer & Status</button> ${dBul(j)}</div></div>`};
+ return `<div class="g2" style="margin-bottom:10px"><div><label for="a_des">Designer In Charge</label>${sel('a_des',ns,j.designer||mineD)}</div><div><label for="a_dst">Form Status</label>${sel('a_dst',['ON PROGRESS','FINAL MOCKUP'],j.dStat||'ON PROGRESS')}</div><div class="w">${upl('a_cimg','Collar / Neck Picture (For Jobsheet)',j.collarImg)}</div><details class="w"${Object.keys(j.closeUp||{}).length?' open':''}><summary style="cursor:pointer;font-weight:700">Close-Up Detail (Optional, For Jobsheet)</summary><div class="g2" style="margin-top:8px">${CU.map(([k,l])=>upl('a_cu_'+k,l.replace(/\b\w+/g,w=>w[0]+w.slice(1).toLowerCase()),(j.closeUp||{})[k])).join('')}</div></details><div class="w"><button data-a="desSave">Save Designer & Status</button> ${dBul(j)}</div></div>`};
 const pvNames=r=>r==='SALES'?salesNames():[...new Set(Object.entries(roles||{}).filter(([i,x])=>x&&x.role===r&&i!==uid).map(([i,x])=>String(x.name||'').trim().toUpperCase()).filter(Boolean))].sort();
 const jobT=j=>{const n=String((j.js&&j.js.jobName)||j.jobName||'').trim();return n?n+' - '+pcs(j)+'PCS':''};
 const JSC={'PICK-UP':'#cfe6ff','LALAMOVE':'#ffd6e0','POSTAGE':'#d3f5cf','BUS (KB)':'#fff3a8','BUS':'#fff3a8','BUS (OTHERS)':'#e7dbff'};
+const CU=[['cr','CHEST RIGHT'],['cl','CHEST LEFT'],['fr','FRONT'],['bk','BACK'],['sr','SLEEVE RIGHT'],['sl','SLEEVE LEFT']];
+const cuSave=j=>{const c={...(j.closeUp||{})};let ch=false;CU.forEach(([k])=>{const v=val('a_cu_'+k);if(v&&v!==c[k]){c[k]=v;ch=true}});if(ch)j.closeUp=c};
 const isAcc=()=>!!me&&me.role==='ACCOUNT'&&realAdmin();
 const isoD=t=>{const d=new Date(t);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const sdSet=j=>{const v=isAcc()&&val('j_sdate');if(v){const[y,m,d]=v.split('-').map(Number);j.submittedAt=new Date(y,m-1,d,12).getTime()}else j.submittedAt=j.submittedAt||Date.now()};
@@ -550,6 +552,7 @@ function sheet(j){const s=j.js||{},L=legacyList(s),t=pcs(j),d=v=>esc(v||'—'),h
  <div class="two">${im(s.mockImg,'FINAL MOCKUP')}<div><table style="margin-top:8px"><tr><th>NECK / COLLAR</th><td>${d(s.collar)}</td></tr><tr><th>COLOR CODE</th><td>${d(s.color)}</td></tr><tr><th>INSERT / OUTSERT</th><td>${d(s.io)}</td></tr></table>
  ${im(j.collarImg||s.collarImg,'COLLAR / NECK')}
  ${im(s.backtapeImg,'BACKTAPE')}</div></div>
+ ${Object.values(j.closeUp||{}).some(Boolean)?`<table style="margin-bottom:0"><tr><th class="cap" style="text-align:center;font-size:15px">CLOSE-UP DETAIL</th></tr></table>${[[0,1],[2,3],[4,5]].map(([a,b])=>`<div class="two" style="margin-top:0">${im((j.closeUp||{})[CU[a][0]],CU[a][1])}${im((j.closeUp||{})[CU[b][0]],CU[b][1])}</div>`).join('')}`:''}
  <table><tr><th colspan="3" class="cap">PLACEMENT OF NAME/NUMBER</th></tr><tr><th style="width:18%"></th><th>POSITION</th><th>SPECIFIC POSITION</th></tr>
  <tr><th>NAME</th><td>${d(s.namePos)}</td><td>${d(s.nameSpec)}</td></tr><tr><th>NUMBER</th><td>${d(s.numPos)}</td><td>${d(s.numSpec)}</td></tr></table>
  <table class="szt"><tr><th colspan="8" class="cap">SIZE &amp; QUANTITY · KIDS ${sumK} · ADULT ${t-sumK} · TOTAL ${t} PCS</th></tr>${row(SZ.Kids.slice(0,8))}${row(SZ.Adult.slice(0,8))}${row(SZ.Adult.slice(8,16))}</table>
@@ -703,8 +706,8 @@ const A={
  expAdd(){const d=val('ex_d'),c=val('ex_c'),t=val('ex_t'),a=+val('ex_a');if(!d||!a)return toast('Enter date and amount');const id='exp_'+Date.now(),v={d,cat:c||'OTHERS',desc:t,amt:a,by:me.name};fin[id]=v;renderMain();
   if(db&&authed)db.doc('fin/'+id).set(v).then(()=>toast('Expense added')).catch(()=>{delete fin[id];renderMain();toast('No access')})},
  expDel(a){const id=a.dataset.id;if(!confirm('Delete this expense?'))return;delete fin[id];renderMain();if(db&&authed)db.doc('fin/'+id).delete().catch(()=>toast('No access'))},
- desSave(){const d=val('a_des'),st=val('a_dst');if(!d)return toast('Choose the designer');act(openId,j=>{j.designer=d;j.dStat=st;if(val('a_cimg'))j.collarImg=val('a_cimg')},`Designer: ${d} · ${st}`)},
- sendMock(){const l=val('a_link');if(l&&!/^https:\/\//i.test(l))return toast('Link must start with https://, or leave it empty');act(openId,j=>{if(val('a_cimg'))j.collarImg=val('a_cimg');if(val('a_des'))j.designer=val('a_des');j.mockBy=j.designer||me.name;if(val('a_dst'))j.dStat=val('a_dst');j.mockups=j.mockups||[];j.mockups.push({link:l,note:val('a_note'),at:nowStr()})},`Mockup draft v${(jobs[openId].mockups||[]).length+1} sent`,'semak_mockup')},
+ desSave(){const d=val('a_des'),st=val('a_dst');if(!d)return toast('Choose the designer');act(openId,j=>{j.designer=d;j.dStat=st;if(val('a_cimg'))j.collarImg=val('a_cimg');cuSave(j)},`Designer: ${d} · ${st}`)},
+ sendMock(){const l=val('a_link');if(l&&!/^https:\/\//i.test(l))return toast('Link must start with https://, or leave it empty');act(openId,j=>{cuSave(j);if(val('a_cimg'))j.collarImg=val('a_cimg');if(val('a_des'))j.designer=val('a_des');j.mockBy=j.designer||me.name;if(val('a_dst'))j.dStat=val('a_dst');j.mockups=j.mockups||[];j.mockups.push({link:l,note:val('a_note'),at:nowStr()})},`Mockup draft v${(jobs[openId].mockups||[]).length+1} sent`,'semak_mockup')},
  mockFix(){const f=val('a_fix');if(!f)return toast('Write the requested revision');act(openId,j=>{j.mockups[j.mockups.length-1].fix=f},'Mockup revision: '+f,'mockup')},
  mockOk(){act(openId,j=>{j.mockups[j.mockups.length-1].final=true;j.dStat='FINAL MOCKUP'},'Customer approved. Final mockup','jobsheet')},
  editJs(){mode='js';renderDrawer();const f=$('#dr .sec');f&&f.scrollIntoView()},
@@ -734,7 +737,7 @@ const A={
   $('#lrows').insertAdjacentHTML('beforeend',L.map(rowH).join(''));$('#j_paste').value='';sortRows();syncSz();calcJs();toast(L.length+' rows added')},
  payOk(){act(openId,j=>{(j.payments||[]).forEach(p=>p.ok=true);j.acc={by:me.name,at:nowStr(),note:val('a_note')}},'Account approved payment'+(val('a_note')?': '+val('a_note'):''),'artwork')},
  payNo(){const n=val('a_note');if(!n)return toast('Write the rejection reason in the note');act(openId,null,'Account rejected: '+n,'jobsheet')},
- sendArt(){const l=val('a_link');if(!/^https:\/\//i.test(l))return toast('Enter an artwork link starting with https://');act(openId,j=>{if(val('a_cimg'))j.collarImg=val('a_cimg');if(val('a_des'))j.designer=val('a_des');if(val('a_dst'))j.dStat=val('a_dst');j.artBy=j.designer||me.name;j.artAt=Date.now();j.artwork={link:l,img:val('a_img')}},'Artwork sent for review','semak_artwork')},
+ sendArt(){const l=val('a_link');if(!/^https:\/\//i.test(l))return toast('Enter an artwork link starting with https://');act(openId,j=>{cuSave(j);if(val('a_cimg'))j.collarImg=val('a_cimg');if(val('a_des'))j.designer=val('a_des');if(val('a_dst'))j.dStat=val('a_dst');j.artBy=j.designer||me.name;j.artAt=Date.now();j.artwork={link:l,img:val('a_img')}},'Artwork sent for review','semak_artwork')},
  artFix(){const f=val('a_fix');if(!f)return toast('Write the revision');act(openId,j=>{j.artwork.fix=f},'Artwork revision: '+f,'artwork')},
  artOk(){act(openId,j=>{j.artwork.fix='';j.artwork.ok=nowStr()},'Artwork approved. Submitted to Operation','pola')},
  pickFac(b){const f=b.dataset.f;$('#a_fac').value=f;b.parentNode.querySelectorAll('button').forEach(x=>x.className=x===b?'pri':'ghost')},
