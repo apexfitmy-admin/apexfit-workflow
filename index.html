@@ -275,12 +275,13 @@ function memoView(myQ){const adm=realAdmin(),L=memoList(),mem=Object.entries(rol
 function subFin(){if(finSub||!db)return;finSub=true;db.collection('fin').onSnapshot(sn=>{const n={};sn.docs.forEach(d=>n[d.id]=d.data());fin=n;renderMain()},()=>{})}
 let reqSub=false;function subReq(){if(reqSub||!db)return;reqSub=true;db.collection('requests').onSnapshot(sn=>{const n={};sn.docs.forEach(d=>{const v=d.data()||{};n[d.id]={name:String(v.name||''),role:String(v.role||'')}});reqs=n;const c=$('#nReq');c.textContent=sn.size;c.hidden=!sn.size;renderMain()},()=>{})}
 function applyMe(){if(!authed)return;const mine=roles[uid];
- if(isOwn)me={role:preview||'ACCOUNT',name:preview==='SALES'&&pvName?pvName:(mine&&mine.name)||'ACCOUNT'};else if(mine&&(ROLES[mine.role]||mine.role==='ADMIN'))me={role:mine.role==='ADMIN'?'ACCOUNT':mine.role,name:String(mine.name||'')};else me=null;
+ if(isOwn)me={role:preview||'ACCOUNT',name:preview&&pvName?pvName:(mine&&mine.name)||'ACCOUNT'};else if(mine&&(ROLES[mine.role]||mine.role==='ADMIN'))me={role:mine.role==='ADMIN'?'ACCOUNT':mine.role,name:String(mine.name||'')};else me=null;
  $('#swRole').hidden=!isOwn;$('#swRole').textContent='View As…';$('#tabTeam').hidden=!realAdmin();
  if(me){$('#pk').classList.remove('on');subMemo();if(realAdmin())subReq();if(realAdmin()||me.role==='ACCOUNT')subFin()}else if(rolesLoaded||isOwn)gate();
  renderMain();if(openId&&!dirty&&me)renderDrawer()}
 
 /* ---------- dashboard ---------- */
+const pvNames=r=>r==='SALES'?salesNames():[...new Set(Object.entries(roles||{}).filter(([i,x])=>x&&x.role===r&&i!==uid).map(([i,x])=>String(x.name||'').trim().toUpperCase()).filter(Boolean))].sort();
 const sameS=(j,n)=>!n||String(j.salesName||'').trim().toUpperCase()===n.toUpperCase();
 function salesChart(name){const d=new Date();const ks=[];for(let k=5;k>=0;k--)ks.push(ym(new Date(d.getFullYear(),d.getMonth()-k,1)));
  const js=Object.values(jobs).filter(j=>sameS(j,name));
@@ -634,9 +635,12 @@ $('#dlBtn').onclick=dlSheet;$('#pdfBtn').onclick=dlPdf;$('#svX').onclick=()=>$('
 $('#swRole').onclick=()=>pickRole();$('#bell').onclick=()=>{view='memo';renderMain()};
 
 function pickRole(){if(authed&&!isOwn){if(!me)gate();return}
- if(authed&&isOwn){const box=$('#pickBox');box.innerHTML=`<h2 style="margin:0 0 4px;font-size:28px">View As</h2><p style="margin:0;color:var(--mut)">You are Account (owner). Choose a role to see the app as that staff.</p><div class="roles">${Object.entries(ROLES).map(([k,v])=>`<button aria-pressed="${k===(preview||'ACCOUNT')}" data-pv="${k}">${v}</button>`).join('')}</div><div id="pvS" ${preview==='SALES'?'':'hidden'}><p style="margin:14px 0 0;color:var(--mut)">Choose which Sales to view as:</p><div class="roles">${salesNames().map(n=>`<button aria-pressed="${preview==='SALES'&&n===pvName}" data-pn="${esc(n)}">${esc(n)}</button>`).join('')||'<p style="color:var(--mut)">No Sales staff yet.</p>'}</div></div>`;
-  box.querySelectorAll('[data-pn]').forEach(b=>b.onclick=()=>{preview='SALES';pvName=b.dataset.pn;$('#pk').classList.remove('on');applyMe()});
-  box.querySelectorAll('[data-pv]').forEach(b=>b.onclick=()=>{if(b.dataset.pv==='SALES'&&salesNames().length){$('#pvS').hidden=false;box.querySelectorAll('[data-pv]').forEach(x=>x.setAttribute('aria-pressed',x===b));return}pvName='';preview=b.dataset.pv==='ACCOUNT'?'':b.dataset.pv;$('#pk').classList.remove('on');applyMe()});$('#pk').classList.add('on');return}
+ if(authed&&isOwn){const box=$('#pickBox');box.innerHTML=`<h2 style="margin:0 0 4px;font-size:28px">View As</h2><p style="margin:0;color:var(--mut)">You are Account (owner). Choose a role to see the app as that staff.</p><div class="roles">${Object.entries(ROLES).map(([k,v])=>`<button aria-pressed="${k===(preview||'ACCOUNT')}" data-pv="${k}">${v}</button>`).join('')}</div><div id="pvS"></div>`;
+  const draw=r=>{const ns=pvNames(r);box.querySelectorAll('[data-pv]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.pv===r));
+   $('#pvS').innerHTML=`<p style="margin:14px 0 0;color:var(--mut)">Choose which ${esc(ROLES[r])} staff to view as:</p><div class="roles"><button aria-pressed="${preview===r&&!pvName}" data-pn="">ANY ${esc(ROLES[r]).toUpperCase()}</button>${ns.map(n=>`<button aria-pressed="${preview===r&&n===pvName}" data-pn="${esc(n)}">${esc(n)}</button>`).join('')}</div>`;
+   $('#pvS').querySelectorAll('[data-pn]').forEach(b=>b.onclick=()=>{preview=r==='ACCOUNT'&&!b.dataset.pn?'':r;pvName=b.dataset.pn;$('#pk').classList.remove('on');applyMe()})};
+  box.querySelectorAll('[data-pv]').forEach(b=>b.onclick=()=>{const r=b.dataset.pv;if(pvNames(r).length)return draw(r);pvName='';preview=r==='ACCOUNT'?'':r;$('#pk').classList.remove('on');applyMe()});
+  if(preview&&pvName)draw(preview);$('#pk').classList.add('on');return}
  let r=me?.role||'';const box=$('#pickBox');
  const draw=()=>{box.innerHTML=`<h2 style="margin:0 0 4px;font-size:28px">Who Are You?</h2><p style="margin:0;color:var(--mut)">Choose your role to see the right tasks.</p>
  <div class="roles">${Object.entries(ROLES).map(([k,v])=>`<button aria-pressed="${k===r}" data-r="${k}">${v}</button>`).join('')}</div>
