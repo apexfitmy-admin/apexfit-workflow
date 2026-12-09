@@ -88,7 +88,7 @@ h5{margin:14px 0 0;font-size:15px;border-bottom:2px solid var(--em);padding-bott
 .sheet th{background:var(--jsh,#ffd6e0);color:#111;font-size:12px}.sheet .cap{background:#111;color:#fff;font-size:12px;letter-spacing:.3px}
 .sheet .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}.sheet .three{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
 .sheet .box{border:1px solid #222;margin-top:8px;min-height:120px}.sheet .box .cap{padding:5px 7px}.sheet .box img{display:block;max-width:100%;max-height:420px;margin:6px auto}.sheet .box p{margin:6px 8px;white-space:pre-wrap}
-.sheet .noimg{padding:30px;text-align:center;color:#888}.sheet .szt td,.sheet .szt th{text-align:center;padding:4px 2px}.sheet .big{font-size:18px;font-weight:800}
+.sheet .noimg{padding:30px;text-align:center;color:#888}.sheet .szt{table-layout:fixed}.sheet .szt td,.sheet .szt th{text-align:center;padding:5px 2px;width:12.5%}.sheet .szt th{font-size:13px}.sheet .szt td{height:40px;vertical-align:middle;font-size:20px}.sheet .szt td.z0{background:#fafafa}.sheet .szt th.cap{width:auto}.sheet .big{font-size:18px;font-weight:800}
 .sheet .lg{display:grid;grid-template-columns:repeat(3,1fr);border-left:1px solid #222;border-top:1px solid #222;margin-top:0}.sheet .lg div{border-right:1px solid #222;border-bottom:1px solid #222;padding:3px 6px;display:grid;grid-template-columns:26px 42px 1fr 34px;gap:4px}
 .sheet .lg .h{background:var(--jsh,#ffd6e0);font-weight:700;font-size:12px}.sheet .ft{margin-top:10px;font-size:11px;color:#666;display:flex;justify-content:space-between}
 .inv2{width:820px;padding:0;font:13px/1.45 Calibri,Carlito,Arial,sans-serif;color:#111;background:#fff;position:relative}
@@ -531,7 +531,7 @@ document.addEventListener('change',async e=>{const k=e.target.dataset&&e.target.
 /* ---------- jobsheet sheet ---------- */
 function sheet(j){const s=j.js||{},L=legacyList(s),t=pcs(j),d=v=>esc(v||'—');const sz=s.sizes||{};
  const im=(r,l)=>`<div class="box"><div class="cap">${l}</div>${okRef(r)?imgT(r,''):'<div class="noimg">No Picture</div>'}</div>`;
- const row=a=>`<tr>${a.map(z=>`<th>${z}</th>`).join('')}</tr><tr>${a.map(z=>`<td class="big">${sz[z]||''}</td>`).join('')}</tr>`;
+ const row=a=>`<tr>${a.map(z=>`<th>${z}</th>`).join('')}</tr><tr>${a.map(z=>`<td class="big${+sz[z]?'':' z0'}">${+sz[z]||''}</td>`).join('')}</tr>`;
  const sumK=SZ.Kids.reduce((a,z)=>a+(+sz[z]||0),0);
  return `<div class="sheet" id="sheet" style="--jsh:${JSC[String(s.delivery||'').toUpperCase()]||'#ffd6e0'}"><div class="hd"><div><b>APEXFIT</b> &nbsp;JOBSHEET</div><div>${esc(j.code)}</div><div>DUE DATE: ${fmtD(s.dateNeeded||j.dueDate)}</div></div>
  <div class="two"><table><tr><th class="cap">JOB NAME</th></tr><tr><td style="font-size:24px;font-weight:900;text-align:center;vertical-align:middle;height:58px">${d(jobT(j))}</td></tr></table>
@@ -545,7 +545,7 @@ function sheet(j){const s=j.js||{},L=legacyList(s),t=pcs(j),d=v=>esc(v||'—');c
  ${im(s.backtapeImg,'BACKTAPE')}</div></div>
  <table><tr><th colspan="3" class="cap">PLACEMENT OF NAME/NUMBER</th></tr><tr><th style="width:18%"></th><th>POSITION</th><th>SPECIFIC POSITION</th></tr>
  <tr><th>NAME</th><td>${d(s.namePos)}</td><td>${d(s.nameSpec)}</td></tr><tr><th>NUMBER</th><td>${d(s.numPos)}</td><td>${d(s.numSpec)}</td></tr></table>
- <table class="szt"><tr><th colspan="${SZ.Adult.length}" class="cap">SIZE &amp; QUANTITY · KIDS ${sumK} · ADULT ${t-sumK} · TOTAL ${t} PCS</th></tr>${row(SZ.Kids.concat(['','','','','','']).slice(0,SZ.Adult.length))}${row(SZ.Adult)}</table>
+ <table class="szt"><tr><th colspan="8" class="cap">SIZE &amp; QUANTITY · KIDS ${sumK} · ADULT ${t-sumK} · TOTAL ${t} PCS</th></tr>${row(SZ.Kids.slice(0,8))}${row(SZ.Adult.slice(0,8))}${row(SZ.Adult.slice(8,16))}</table>
  <table style="margin-bottom:0"><tr><th class="cap">LIST NAME (SORT SMALL SIZE TO BIG SIZE) · ${L.length} NAMES</th></tr></table>
  ${L.length?`<table class="nlt" style="margin-top:0"><tr><th style="width:50px">BIL</th><th style="width:80px">SIZE</th><th>NAME</th><th style="width:80px">NO</th></tr>${L.map((r,k)=>`<tr><td>${k+1}</td><td>${esc(r.sz)}</td><td>${esc(r.n)}</td><td>${esc(r.no)}</td></tr>`).join('')}</table>`:'<div class="box" style="min-height:0"><p>No name list</p></div>'}
  <div class="box" style="min-height:60px"><div class="cap">REMARKS</div><p>${d(s.remarks)}</p></div>
