@@ -285,23 +285,26 @@ function gate(){const box=$('#pickBox');
 const isHod=()=>!!me&&(me.role==='ACCOUNT'&&realAdmin()||(preview?Object.values(roles||{}).some(x=>x&&x.hod&&x.role===preview&&String(x.name||'').toUpperCase()===String(pvName||'').toUpperCase()):!!(roles[uid]&&roles[uid].hod)));
 const memoList=()=>Object.values(memos).sort((a,b)=>(b.at||0)-(a.at||0));
 const isRead=(m,u)=>!!mreads[(u||uid)+'_'+m.id];
-const unreadMemos=()=>uid&&me?memoList().filter(m=>m.byUid!==uid&&!isRead(m)):[];
+const mFor=(m,r)=>!m.to||!m.to.length||m.to.includes('ALL')||m.to.includes(r);
+const toL=m=>!m.to||!m.to.length||m.to.includes('ALL')?'All Team':m.to.map(r=>ROLES[r]||r).join(', ');
+const visMemos=()=>memoList().filter(m=>m.byUid===uid||isHod()||mFor(m,me&&me.role));
+const unreadMemos=()=>uid&&me?memoList().filter(m=>m.byUid!==uid&&mFor(m,me.role)&&!isRead(m)):[];
 function subMemo(){if(memoSub||!db)return;memoSub=true;
- db.collection('memos').onSnapshot(sn=>{const n={};sn.docs.forEach(d=>{const v=d.data()||{};n[d.id]={id:d.id,title:String(v.title||''),body:String(v.body||''),by:String(v.by||''),byUid:String(v.byUid||''),at:+v.at||0}});memos=n;renderMain()},()=>{});
+ db.collection('memos').onSnapshot(sn=>{const n={};sn.docs.forEach(d=>{const v=d.data()||{};n[d.id]={id:d.id,title:String(v.title||''),body:String(v.body||''),by:String(v.by||''),byUid:String(v.byUid||''),at:+v.at||0,to:Array.isArray(v.to)?v.to.map(String):[]}});memos=n;renderMain()},()=>{});
  db.collection('memoreads').onSnapshot(sn=>{const n={};sn.docs.forEach(d=>{const v=d.data()||{};n[d.id]={name:String(v.name||''),at:+v.at||0}});mreads=n;renderMain()},()=>{})}
 function notifyNew(myQ,unr){const nk=me?me.role+'|'+me.name:'';if(nk!==window.__nk){window.__nk=nk;nPrev=null}const ids=new Set(myQ.map(j=>j.id).concat(unr.map(m=>'m'+m.id)));
  if(nPrev&&live){const nt=myQ.filter(j=>!nPrev.has(j.id)),nm=unr.filter(m=>!nPrev.has('m'+m.id));
   const msg=nm.length?'New Memo: '+nm[0].title:nt.length?(nt.length>1?nt.length+' new tasks for you':'New task: '+nt[0].jobName):'';
   if(msg){toast(msg);try{if(window.Notification&&Notification.permission==='granted'&&document.hidden)new Notification('APEXFIT',{body:msg,icon:'favicon-32.png'})}catch(e){}}}
  if(live&&me)nPrev=ids}
-function memoView(myQ){const adm=isHod(),L=memoList(),mem=Object.entries(roles||{}).filter(([i,r])=>r&&r.name);
+function memoView(myQ){const adm=isHod(),L=visMemos(),mem=Object.entries(roles||{}).filter(([i,r])=>r&&r.name);
  const perm=window.Notification?Notification.permission:'na';
  let h=`<section class="panel"><h3>Notifications</h3><p class="s">${myQ.length?`You have <b>${myQ.length}</b> job${myQ.length>1?'s':''} waiting for your action.`:'No jobs waiting for your action.'} ${myQ.length?'<button data-a="goTasks">Open Tasks</button>':''}</p>
  ${perm==='default'?'<p class="s">Get a pop-up on this device when a new task or memo comes in (while the app is open in a tab). <button class="pri" data-a="notiOn">Turn On Notifications</button></p>':perm==='granted'?'<p class="s">Device notifications: On.</p>':perm==='denied'?'<p class="s">Device notifications are blocked in this browser. Allow them in browser settings to get pop-ups.</p>':''}</section>`;
- if(adm)h+=`<section class="panel"><h3>Create Memo</h3><p class="s">Every team member must press Read. You can see who has read it.</p><div class="g2" style="margin-top:10px">${fld('mm_t','Title','')}${fld('mm_b','Message','','area',1)}<div class="w"><button class="pri" data-a="memoNew">Send Memo</button></div></div></section>`;
- h+=L.length?L.map(m=>{const rd=m.byUid===uid||isRead(m);const who=mem.filter(([i])=>i!==m.byUid);const done=who.filter(([i])=>isRead(m,i));
-  return `<section class="panel memo${rd?' rd':''}"><h3>${esc(m.title)}</h3><p class="rdl">From ${esc(m.by)} · ${esc(new Date(m.at).toLocaleString('en-MY',{dateStyle:'medium',timeStyle:'short'}))}</p><pre>${esc(m.body)}</pre>
-  ${m.byUid===uid?'':rd?`<p class="rdl">✓ You read this ${esc(new Date(mreads[uid+'_'+m.id].at).toLocaleString('en-MY',{dateStyle:'medium',timeStyle:'short'}))}</p>`:`<button class="pri" data-a="memoRead" data-id="${esc(m.id)}">Read</button>`}
+ if(adm)h+=`<section class="panel"><h3>Create Memo</h3><p class="s">Every team member must press Read. You can see who has read it.</p><div class="g2" style="margin-top:10px">${fld('mm_t','Title','')}${fld('mm_b','Message','','area',1)}<div class="w"><label>Send To</label><div style="display:flex;flex-wrap:wrap;gap:14px;margin-top:6px"><label style="display:flex;gap:6px;align-items:center;font-weight:700"><input type="checkbox" class="mmTo" value="ALL" checked style="width:18px;height:18px">All Team</label>${Object.entries(ROLES).map(([k,v])=>`<label style="display:flex;gap:6px;align-items:center"><input type="checkbox" class="mmTo" value="${k}" style="width:18px;height:18px">${esc(v)}</label>`).join('')}</div></div><div class="w"><button class="pri" data-a="memoNew">Send Memo</button></div></div></section>`;
+ h+=L.length?L.map(m=>{const rd=m.byUid===uid||isRead(m);const who=mem.filter(([i,r])=>i!==m.byUid&&mFor(m,r.role));const done=who.filter(([i])=>isRead(m,i));
+  return `<section class="panel memo${rd?' rd':''}"><h3>${esc(m.title)}</h3><p class="rdl">From ${esc(m.by)} · To ${esc(toL(m))} · ${esc(new Date(m.at).toLocaleString('en-MY',{dateStyle:'medium',timeStyle:'short'}))}</p><pre>${esc(m.body)}</pre>
+  ${m.byUid===uid||!mFor(m,me.role)?'':rd?`<p class="rdl">✓ You read this ${esc(new Date(mreads[uid+'_'+m.id].at).toLocaleString('en-MY',{dateStyle:'medium',timeStyle:'short'}))}</p>`:`<button class="pri" data-a="memoRead" data-id="${esc(m.id)}">Read</button>`}
   ${adm?`<p class="rdl" style="margin-top:8px"><b>Read ${done.length} / ${who.length}</b>${who.length?' · '+who.map(([i,r])=>(isRead(m,i)?'✓ ':'✗ ')+esc(r.name)).join(', '):''}</p>${m.byUid===uid||me.role==='ACCOUNT'&&realAdmin()?`<button class="dang" data-a="memoDel" data-id="${esc(m.id)}">Delete Memo</button>`:''}`:''}</section>`}).join('')
   :'<p class="empty">No memos yet.</p>';return h}
 function subFin(){if(finSub||!db)return;finSub=true;db.collection('fin').onSnapshot(sn=>{const n={};sn.docs.forEach(d=>n[d.id]=d.data());fin=n;renderMain()},()=>{})}
@@ -695,7 +698,7 @@ const A={
  addPay(){const a=+val('p_amt');if(!a)return toast('Enter an amount');act(openId,j=>{j.payments=j.payments||[];j.payments.push({label:'Balance '+(j.payments.filter(p=>p.src!=='js').length+1),amount:a,date:val('p_date'),ref:val('p_ref'),ok:true})},'Payment '+rm(a)+' recorded')},
  goMemo(){view='memo';renderMain()},goTasks(){view='mine';renderMain()},
  notiOn(){try{Notification.requestPermission().then(()=>renderMain())}catch(e){toast('Not supported in this browser')}},
- memoNew(){const t=val('mm_t'),b=val('mm_b');if(!t)return toast('Enter a title');const id='m'+Date.now();const d={title:t,body:b,by:me.name,byUid:uid,at:Date.now()};
+ memoNew(){const t=val('mm_t'),b=val('mm_b');if(!t)return toast('Enter a title');let to=[...document.querySelectorAll('.mmTo:checked')].map(x=>x.value);if(!to.length)return toast('Choose who to send to');if(to.includes('ALL'))to=['ALL'];const id='m'+Date.now();const d={title:t,body:b,by:me.name,byUid:uid,at:Date.now(),to};
   db.doc('memos/'+id).set(d).then(()=>{toast('Memo sent');memos[id]={id,...d};renderMain()}).catch(()=>toast('Could not send memo. Run the memo SQL update in Supabase first.'))},
  memoRead(a){const id=a.dataset.id,k=uid+'_'+id,d={m:id,name:me.name,at:Date.now()};mreads[k]=d;renderMain();db.doc('memoreads/'+k).set(d).then(()=>toast('Marked as read')).catch(()=>{delete mreads[k];renderMain();toast('Could not save. Try again.')})},
  memoDel(a){const id=a.dataset.id;if(!confirm('Delete this memo?'))return;db.doc('memos/'+id).delete().then(()=>toast('Memo deleted')).catch(()=>toast('No access'))},
@@ -729,7 +732,7 @@ document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if($('#sv').c
 $('#newBtn').onclick=()=>{if(!me)return pickRole();openId=null;mode='new';$('#ov').classList.add('on');renderDrawer()};
 $('#jsBtn').onclick=()=>{if(!me)return pickRole();openId=null;mode='newjs';pendId=mkId();$('#ov').classList.add('on');renderDrawer()};
 $('#dlBtn').onclick=dlSheet;$('#pdfBtn').onclick=dlPdf;$('#svX').onclick=()=>$('#sv').classList.remove('on');
-$('#swRole').onclick=()=>pickRole();document.addEventListener('toggle',e=>{const d=e.target;if(d&&d.dataset&&d.dataset.pd){d.open?payOpen.add(d.dataset.pd):payOpen.delete(d.dataset.pd)}},true);$('#bell').onclick=()=>{view='memo';renderMain()};
+$('#swRole').onclick=()=>pickRole();document.addEventListener('change',e=>{const t=e.target;if(!t.classList||!t.classList.contains('mmTo')||!t.checked)return;document.querySelectorAll('.mmTo').forEach(x=>{if(x!==t&&(t.value==='ALL'||x.value==='ALL'))x.checked=false})});document.addEventListener('toggle',e=>{const d=e.target;if(d&&d.dataset&&d.dataset.pd){d.open?payOpen.add(d.dataset.pd):payOpen.delete(d.dataset.pd)}},true);$('#bell').onclick=()=>{view='memo';renderMain()};
 
 function pickRole(){if(authed&&!isOwn){if(!me)gate();return}
  if(authed&&isOwn){const box=$('#pickBox');box.innerHTML=`<h2 style="margin:0 0 4px;font-size:28px">View As</h2><p style="margin:0;color:var(--mut)">You are Account (owner). Choose a role to see the app as that staff.</p><div class="roles">${Object.entries(ROLES).map(([k,v])=>`<button aria-pressed="${k===(preview||'ACCOUNT')}" data-pv="${k}">${v}</button>`).join('')}</div><div id="pvS"></div>`;
