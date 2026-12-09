@@ -171,13 +171,16 @@ function pricePanel(){const P=prT(pfF),own=!!fin['price_'+pfF],n=(k,l,v)=>`<div>
  const grp=(t,k,list)=>`<div class="w" style="margin-top:6px"><b style="font-size:13px">${t} (+RM / Pcs)</b></div>${list.map(o=>n(k+'|'+o,o,(P[k]||{})[o])).join('')}`;
  return `<section class="panel"><h3>Factory Pricing (Purchase Cost)</h3><p class="s">Price per pcs charged by each factory. Purchase Cost is calculated automatically at Submit To Operation. Only Account can see this.${own?'':' <b>'+esc(pfF)+' not saved yet, showing BME price.</b>'}</p>
  <div style="display:flex;gap:8px;margin-top:10px">${OPT.factory.map(f=>`<button class="${f===pfF?'pri':'ghost'}" data-a="pfPick" data-f="${esc(f)}">${esc(f)}</button>`).join('')}</div>
- <div class="g2" style="margin-top:10px">${n('base','Base Price Adult (RM / Pcs)',P.base)}${n('kids','Kids Discount (RM / Pcs)',P.kids)}${n('t1','Extra 3XL - 5XL',P.t1)}${n('t2','Extra 6XL - 8XL',P.t2)}${n('t3','Extra 9XL - 10XL',P.t3)}${n('t4','Extra 11XL - 12XL',P.t4)}
+ <div class="g2" style="margin-top:10px">${n('base','Base Price Adult (RM / Pcs)',P.base)}${n('kids','Kids Discount (RM / Pcs)',P.kids)}<div class="w" style="margin-top:6px"><b style="font-size:13px">Extra Size (+RM / Pcs, 0 = Free)</b></div>${(()=>{const m=szMap(pfF);return BIG.map(z=>n('sz|'+z,z,m[z]??0)).join('')})()}
  ${grp('Sleeves','sleeve',OPT.sleeve)}${grp('Body','body',OPT.body)}${grp('Material','mat',OPT.mat)}${grp('Neck / Collar','collar',OPT.collar)}${grp('Neck Types','neck',OPT.neck)}
  <div class="w"><button class="pri" data-a="pfSave">Save ${esc(pfF)} Price</button></div></div></section>`}
+const BIG=['3XL','4XL','5XL','6XL','7XL','8XL','9XL','10XL','11XL','12XL'];
+const PKL_SZ={'3XL':0,'4XL':0,'5XL':2,'6XL':2,'7XL':4,'8XL':4,'9XL':6,'10XL':6,'11XL':8,'12XL':8};
+const szMap=f=>{const o=fin['price_'+f];if(o&&o.sz)return o.sz;if(f==='PKL')return PKL_SZ;const P=prT(f);if(P.sz)return P.sz;return Object.fromEntries(BIG.map(z=>[z,+P[szTier(z)]||0]))};
 const szTier=z=>['3XL','4XL','5XL'].includes(z)?'t1':['6XL','7XL','8XL'].includes(z)?'t2':['9XL','10XL'].includes(z)?'t3':['11XL','12XL'].includes(z)?'t4':'';
 function autoCost(j,f){f=f||j.pola?.factory||'BME';const P=prT(f),s=j.js||{},g=(o,k)=>+((o||{})[String(k||'').toUpperCase()])||0;
  const add=g(P.sleeve,s.sleeve)+g(P.body,s.body)+g(P.mat,s.material)+g(P.collar,s.collar)+g(P.neck,s.neck||j.neck),unit=(+P.base||0)+add;let total=0,lines=[];
- Object.entries(s.sizes||{}).forEach(([z,q])=>{q=+q||0;if(!q)return;const kid=SZ.Kids.includes(z),u=unit+(kid?-(+P.kids||0):(+P[szTier(z)]||0));total+=q*u;lines.push(z+' '+q+'×'+u.toFixed(2))});
+ Object.entries(s.sizes||{}).forEach(([z,q])=>{q=+q||0;if(!q)return;const kid=SZ.Kids.includes(z),u=unit+(kid?-(+P.kids||0):(+szMap(f)[z]||0));total+=q*u;lines.push(z+' '+q+'×'+u.toFixed(2))});
  return{f,unit,add,total:Math.round(total*100)/100,lines}}
 const can=r=>me&&(me.role==='ACCOUNT'||me.role===r);
 function toast(t){const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',3200)}
@@ -706,7 +709,7 @@ const A={
  memoRead(a){const id=a.dataset.id,k=uid+'_'+id,d={m:id,name:me.name,at:Date.now()};mreads[k]=d;renderMain();db.doc('memoreads/'+k).set(d).then(()=>toast('Marked as read')).catch(()=>{delete mreads[k];renderMain();toast('Could not save. Try again.')})},
  memoDel(a){const id=a.dataset.id;if(!confirm('Delete this memo?'))return;db.doc('memos/'+id).delete().then(()=>toast('Memo deleted')).catch(()=>toast('No access'))},
  pfPick(a){pfF=a.dataset.f;renderMain()},
- pfSave(){const d={sleeve:{},body:{},mat:{},collar:{},neck:{}};document.querySelectorAll('[data-pr]').forEach(i=>{const [k,o]=i.dataset.pr.split('|'),v=i.value===''?null:+i.value;if(o){if(v)d[k][o]=v}else d[k]=v||0});
+ pfSave(){const d={sleeve:{},body:{},mat:{},collar:{},neck:{}};document.querySelectorAll('[data-pr]').forEach(i=>{const [k,o]=i.dataset.pr.split('|'),v=i.value===''?null:+i.value;if(k==='sz'){(d.sz=d.sz||{})[o]=v||0}else if(o){if(v)d[k][o]=v}else d[k]=v||0});
   const f=pfF;fin['price_'+f]=d;if(!db||!authed){renderMain();return toast('Saved in this browser only')}
   db.doc('fin/price_'+f).set(d).then(()=>toast(f+' price saved')).catch(()=>toast('No access'))},
  autoBuy(){const id=openId;delete fin[id];if(db&&authed)db.doc('fin/'+id).delete().then(()=>{toast('Using auto price');renderDrawer();renderMain()}).catch(()=>toast('No access'));else renderDrawer()},
