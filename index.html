@@ -81,6 +81,7 @@ tbody tr{cursor:pointer}tbody tr:hover{background:var(--soft)}.neg{color:var(--r
 h5{margin:14px 0 0;font-size:15px;border-bottom:2px solid var(--em);padding-bottom:4px}
 .up .upb img{max-width:100%;max-height:160px;border-radius:8px;border:1px solid var(--ln);display:block;margin-bottom:6px}.up input[type=file]{min-height:0;padding:6px}.upst{font-size:13px;color:var(--mut)}
 .lt td{padding:4px}.lt input,.lt select{min-height:38px;padding:4px 8px}.lt tbody{counter-reset:r}.lt td.bil::before{counter-increment:r;content:counter(r)}.lt button{min-height:38px;padding:0 12px}
+.urg{display:inline-block;background:#e00000;color:#fff;font-weight:900;font-size:13px;letter-spacing:1.5px;padding:3px 10px;border-radius:6px;margin:0 8px 4px 0;box-shadow:0 0 0 3px #ffd400;animation:up 1.2s ease-in-out infinite alternate}@keyframes up{to{opacity:.75}}
 .rcov{position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:120;display:flex;align-items:center;justify-content:center;padding:20px}.rcov>div{background:#fff;border-radius:12px;padding:12px;max-width:95vw;max-height:92vh;display:flex;flex-direction:column;gap:10px}.rcov img{max-width:90vw;max-height:78vh;object-fit:contain}.rcb{padding:3px 10px;font-size:12px}
 .thumb{max-width:220px;max-height:220px;border-radius:8px;border:1px solid var(--ln)}
 #sv{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:15;display:none;flex-direction:column}#sv.on{display:flex}
@@ -212,7 +213,7 @@ const val=id=>{const e=document.getElementById(id);return e?e.value.trim():''};
 
 /* ---------- main views ---------- */
 function card(j){const s=ST[SI[j.stage]]||ST[0];const d=dLeft(j.dueDate);const mine=me&&s.r===me.role;
- return `<button class="tk${mine?' mine':''}" data-open="${esc(j.id)}"><b>${esc(j.jobName)}</b>
+ return `<button class="tk${mine?' mine':''}" data-open="${esc(j.id)}">${me&&me.role==='OPERATION'&&d!==null&&d<=4&&j.stage!=='siap'?'<span class="urg">URGENT</span>':''}<b>${esc(j.jobName)}</b>
  <span class="m"><span>${esc(s.t)}</span><span>${esc(j.code)}</span><span>${pcs(j)} pcs</span><span>${esc(j.salesName)}</span>${j.designer&&gOf(j)<=3?`<span>🎨 ${esc(j.designer)}</span>`:''}${gOf(j)===3?aBul(j):gOf(j)<3?dBul(j):''}
  ${d===null?'':`<span class="${d<3&&j.stage!=='siap'?'late':''}">${d<0?`${-d} Days Late`:d===0?'Today':d+' Days Left'}</span>`}</span>
  ${j.stage==='mockup'&&(j.mockups||[]).length?`<span class="pill p" style="margin-top:6px">Revision v${j.mockups.length+1}</span>`:''}</button>`}
@@ -221,6 +222,7 @@ function renderMain(force){if(!force&&(view==='team'||view==='memo'||view==='das
  if(me&&me.role==='SALES')all=all.filter(j=>sameS(j,me.name));
  const myQ=all.filter(j=>me&&j.stage!=='siap'&&(ST[SI[j.stage]].r===me.role)&&(me.role!=='DESIGNER'||!j.designer||!me.name||j.designer===String(me.name).toUpperCase()));
  const pcQ=me&&me.role==='ACCOUNT'&&realAdmin()?all.filter(pendC):[];
+ if(me&&me.role==='OPERATION')myQ.sort((a,b)=>(a.dueDate||'9999').localeCompare(b.dueDate||'9999'));
  $('#nMine').textContent=myQ.length+pcQ.length;
  const unr=unreadMemos(),nb=myQ.length+pcQ.length+unr.length;$('#nMemo').textContent=unr.length;$('#nMemo').hidden=!unr.length;$('#nBell').textContent=nb;document.title=(nb?'('+nb+') ':'')+'APEXFIT Workflow';notifyNew(myQ,unr);memoGate(unr);
  document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===view));
