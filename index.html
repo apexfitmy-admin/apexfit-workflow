@@ -33,6 +33,7 @@ label{display:block;font-size:14px;font-weight:600;margin-bottom:4px}
 .tabs button{background:none;border-radius:0;border-bottom:3px solid transparent;flex:none}.tabs button[aria-selected=true]{border-color:var(--em);color:var(--ink);font-weight:800}
 .bnr{background:#fff5b8;border:1px solid var(--em);border-radius:12px;padding:10px 14px;margin:0 0 12px;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;color:#111}.memo{border-left:4px solid var(--em)}.memo.rd{border-left-color:var(--ln);opacity:.85}.memo pre{white-space:pre-wrap;font:inherit;margin:8px 0}.rdl{font-size:13px;color:var(--mut)}
 .dbul{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:700}.dbul::before{content:'';width:10px;height:10px;border-radius:50%;background:#ffd400;border:1px solid #111}.dbul.fin::before{background:#16a34a}
+.lt.hn .cN,.lt.hno .cO{display:none}
 .tabs .n{display:inline-block;min-width:22px;padding:0 6px;margin-left:6px;border-radius:11px;background:var(--pk);color:var(--pkI);font-size:13px}
 main{padding:20px max(4vw,16px) 60px}
 .note{background:var(--pk);color:var(--pkI);padding:10px 14px;border-radius:10px;margin-bottom:16px;font-size:15px}
@@ -459,7 +460,10 @@ function mockupForm(j={}){return `<div class="g2">
  <h5 class="w">Back Body</h5><div class="w"><img src="${BACK_IMG}" alt="Back body placement J to O" style="max-width:100%;width:424px;border-radius:8px;display:block"></div>${PLB.map(([k,l])=>`<div>${upl('m_pl'+k,'Placement '+k+' - '+l,(j.place||{})[k])}</div>`).join('')}${fld('m_back','Back Design Description (If Any)',j.back,'area',1)}</div>`}
 function readMockup(){const o={jobName:val('m_job').toUpperCase(),salesName:val('m_sales'),dueDate:val('m_due'),niche:val('m_niche'),detailNiche:val('m_dniche'),neck:val('m_neck'),sleeve:val('m_sleeve'),cutting:val('m_cut'),nameNum:val('m_nn'),namePos:val('m_nn')==='YES'?val('m_npos'):'',nameSpec:val('m_nn')==='YES'?val('m_nspec'):'',numPos:val('m_nn')==='YES'?val('m_opos'):'',numSpec:val('m_nn')==='YES'?val('m_ospec'):'',refImg:val('m_refimg'),place:Object.fromEntries([...PLC,...PLB].map(([k])=>[k,val('m_pl'+k)]).filter(x=>x[1])),desc:val('m_desc'),front:val('m_front'),back:val('m_back')};
  if(!o.jobName||!o.salesName||!o.dueDate){toast('Fill in job name, sales name and due date');return null}return o}
-const rowH=(r={})=>`<tr><td class="bil"></td><td><input class="ln" value="${esc(r.n)}" aria-label="Name"></td><td><input class="lno" value="${esc(r.no)}" style="width:72px" aria-label="Number"></td><td><select class="lsz" aria-label="Size" style="width:96px"><option value=""></option>${SZO.map(z=>`<option${z===String(r.sz||'').toUpperCase()?' selected':''}>${z}</option>`).join('')}</select></td><td><button data-a="delRow" aria-label="Delete Row">×</button></td></tr>`;
+const rowH=(r={})=>`<tr><td class="bil"></td><td class="cN"><input class="ln" value="${esc(r.n)}" aria-label="Name"></td><td class="cO"><input class="lno" value="${esc(r.no)}" style="width:72px" aria-label="Number"></td><td><select class="lsz" aria-label="Size" style="width:96px"><option value=""></option>${SZO.map(z=>`<option${z===String(r.sz||'').toUpperCase()?' selected':''}>${z}</option>`).join('')}</select></td><td><button data-a="delRow" aria-label="Delete Row">×</button></td></tr>`;
+const noNm=v=>!v||v==='NO NAME',noNo=v=>!v||v==='NO NUMBER';
+const ltCls=(a,b)=>(noNm(a)?' hn':'')+(noNo(b)?' hno':'');
+function updLt(){const t=document.querySelector('table.lt');if(t)t.className='lt'+ltCls(val('j_npos'),val('j_opos'))}
 const legacyList=s=>(s.list&&s.list.length)?s.list:String(s.names||'').split('\n').filter(x=>x.trim()).map(parseLine);
 function parseLine(l){let p=l.split(/\t|\||,|;/).map(x=>x.trim()).filter(Boolean);const r={n:'',no:'',sz:''};
  if(p.length===1){const t=p[0].split(/\s+/);const q=[];if(t.length>1&&szI(t[t.length-1])<99)q.unshift(t.pop());if(t.length>1&&/^\d{1,3}$/.test(t[t.length-1]))q.unshift(t.pop());p=[t.join(' '),...q]}
@@ -488,7 +492,7 @@ function jsForm(j){const s=j.js||{};const sz=s.sizes||{};const L=legacyList(s);r
  <p style="margin:8px 0 0;font-weight:600">Total Quantity: <span id="j_tot">0</span> Pcs</p></div>
  <h5 class="w">List Name, Number & Size</h5>
  <div class="w"><p style="margin:4px 0 8px;font-size:14px;color:var(--mut)">List is sorted automatically from small to big size. Size &amp; Quantity is filled automatically from this list.</p>
- <div class="scroll"><table class="lt"><thead><tr><th>No.</th><th>Name</th><th>Number</th><th>Size</th><th></th></tr></thead><tbody id="lrows">${L.map(rowH).join('')}</tbody></table></div>
+ <div class="scroll"><table class="lt${ltCls(s.namePos||j.namePos,s.numPos||j.numPos)}"><thead><tr><th>No.</th><th class="cN">Name</th><th class="cO">Number</th><th>Size</th><th></th></tr></thead><tbody id="lrows">${L.map(rowH).join('')}</tbody></table></div>
  <p id="lcnt" style="font-size:14px;margin:6px 0"></p>
  <div style="display:flex;flex-wrap:wrap;gap:8px"><button data-a="addRow">+ Add Row</button><button data-a="genRows">Generate Rows From Sizes</button></div>
  <details style="margin-top:8px"><summary>Paste List From Excel / WhatsApp</summary><textarea id="j_paste" placeholder="ALI, 10, M&#10;ABU, 7, L"></textarea><button data-a="pasteRows" style="margin-top:6px">Add To List</button></details></div>
@@ -507,7 +511,7 @@ function calcJs(){let t=0;document.querySelectorAll('[data-sz]').forEach(i=>t+=+
  const sz={};document.querySelectorAll('[data-sz]').forEach(i=>sz[i.dataset.sz]=+i.value||0);const xe=$('#j_extra');if(xe&&!xe.dataset.man){const v=extraAuto(sz);xe.value=v?v.toFixed(2):''}
  const p=+val('j_ppc')||0;if(p&&t){const a=$('#j_amt');if(a&&!a.dataset.man)a.value=(t*p+(+val('j_extra')||0)-(+val('j_kid')||0)).toFixed(2)}}
 function readJs(strict){const sizes={};document.querySelectorAll('[data-sz]').forEach(i=>{if(+i.value)sizes[i.dataset.sz]=+i.value});
- const list=[...document.querySelectorAll('#lrows tr')].map(r=>({n:r.querySelector('.ln').value.trim().toUpperCase(),no:r.querySelector('.lno').value.trim(),sz:r.querySelector('.lsz').value})).filter(r=>r.n||r.no).map((r,k)=>({...r,k})).sort((a,b)=>szI(a.sz)-szI(b.sz)||a.k-b.k).map(({k,...r})=>r);
+ const list=[...document.querySelectorAll('#lrows tr')].map(r=>({n:noNm(val('j_npos'))?'':r.querySelector('.ln').value.trim().toUpperCase(),no:noNo(val('j_opos'))?'':r.querySelector('.lno').value.trim(),sz:r.querySelector('.lsz').value})).filter(r=>r.n||r.no||r.sz).map((r,k)=>({...r,k})).sort((a,b)=>szI(a.sz)-szI(b.sz)||a.k-b.k).map(({k,...r})=>r);
  const s={jobName:val('j_job').toUpperCase(),neck:val('j_neck'),sleeve:val('j_slv'),body:val('j_body'),material:val('j_mat'),mockImg:val('j_mock'),backtapeImg:val('j_bt'),collar:val('j_collar'),color:val('j_col'),io:val('j_io'),
   delivery:val('j_del'),dateNeeded:val('j_need'),customerName:val('j_cust'),phone:val('j_tel'),address:val('j_addr'),namePos:val('j_npos'),nameSpec:val('j_nspec'),numPos:val('j_opos'),numSpec:val('j_ospec'),
   sizes,list,ppc:+val('j_ppc')||0,terms:val('j_terms')===''?'':Math.max(0,parseInt(val('j_terms'))||0),extra:+val('j_extra')||0,kids:+val('j_kid')||0,salesAmount:+val('j_amt')||0,payType:val('j_ptype'),payAmount:+val('j_pamt')||0,payDate:val('j_pdate'),payRef:val('j_pref'),remarks:val('j_rem')};
@@ -529,7 +533,7 @@ async function uploadImg(file){
 document.addEventListener('change',async e=>{const k=e.target.dataset&&e.target.dataset.up;if(!k||!e.target.files[0])return;dirty=true;const st=document.getElementById('s_'+k);st.textContent='Uploading…';
  try{const r=await uploadImg(e.target.files[0]);document.getElementById(k).value=r;document.getElementById('b_'+k).innerHTML=imgT(r);st.textContent='Uploaded';hydr()}catch(x){st.textContent='Upload failed. Try another picture.'}});
 /* ---------- jobsheet sheet ---------- */
-function sheet(j){const s=j.js||{},L=legacyList(s),t=pcs(j),d=v=>esc(v||'—');const sz=s.sizes||{};
+function sheet(j){const s=j.js||{},L=legacyList(s),t=pcs(j),d=v=>esc(v||'—'),hN=noNm(s.namePos),hO=noNo(s.numPos);const sz=s.sizes||{};
  const im=(r,l)=>`<div class="box"><div class="cap">${l}</div>${okRef(r)?imgT(r,''):'<div class="noimg">No Picture</div>'}</div>`;
  const row=a=>`<tr>${a.map(z=>`<th>${z}</th>`).join('')}</tr><tr>${a.map(z=>`<td class="big${+sz[z]?'':' z0'}">${+sz[z]||''}</td>`).join('')}</tr>`;
  const sumK=SZ.Kids.reduce((a,z)=>a+(+sz[z]||0),0);
@@ -547,7 +551,7 @@ function sheet(j){const s=j.js||{},L=legacyList(s),t=pcs(j),d=v=>esc(v||'—');c
  <tr><th>NAME</th><td>${d(s.namePos)}</td><td>${d(s.nameSpec)}</td></tr><tr><th>NUMBER</th><td>${d(s.numPos)}</td><td>${d(s.numSpec)}</td></tr></table>
  <table class="szt"><tr><th colspan="8" class="cap">SIZE &amp; QUANTITY · KIDS ${sumK} · ADULT ${t-sumK} · TOTAL ${t} PCS</th></tr>${row(SZ.Kids.slice(0,8))}${row(SZ.Adult.slice(0,8))}${row(SZ.Adult.slice(8,16))}</table>
  <table style="margin-bottom:0"><tr><th class="cap">LIST NAME (SORT SMALL SIZE TO BIG SIZE) · ${L.length} NAMES</th></tr></table>
- ${L.length?`<table class="nlt" style="margin-top:0"><tr><th style="width:50px">BIL</th><th style="width:80px">SIZE</th><th>NAME</th><th style="width:80px">NO</th></tr>${L.map((r,k)=>`<tr><td>${k+1}</td><td>${esc(r.sz)}</td><td>${esc(r.n)}</td><td>${esc(r.no)}</td></tr>`).join('')}</table>`:'<div class="box" style="min-height:0"><p>No name list</p></div>'}
+ ${L.length?`<table class="nlt" style="margin-top:0"><tr><th style="width:50px">BIL</th><th${hN&&hO?'':' style="width:80px"'}>SIZE</th>${hN?'':'<th>NAME</th>'}${hO?'':'<th style="width:80px">NO</th>'}</tr>${L.map((r,k)=>`<tr><td>${k+1}</td><td>${esc(r.sz)}</td>${hN?'':`<td>${esc(r.n)}</td>`}${hO?'':`<td>${esc(r.no)}</td>`}</tr>`).join('')}</table>`:'<div class="box" style="min-height:0"><p>No name list</p></div>'}
  <div class="box" style="min-height:60px"><div class="cap">REMARKS</div><p>${d(s.remarks)}</p></div>
  <table><tr><th colspan="3" class="cap">PRODUCTION DEPARTMENT</th></tr><tr><th>ARTWORK (DESIGNER)</th><th>POLA (OPERATION)</th><th>PRINT</th></tr>
  <tr><td>${j.artwork?.link?esc(j.artwork.link):'—'}${j.artwork?.ok?'<br>Approved: '+esc(j.artwork.ok):''}</td><td>${d(j.pola?.by)}${j.pola?.file?'<br>'+esc(j.pola.file):''}</td><td>${d(j.pola?.factory)}<br>Sent: ${fmtD(j.pola?.dateSend)}</td></tr></table>
@@ -766,7 +770,7 @@ document.addEventListener('click',e=>{const sr=e.target.closest('[data-sales]');
  if(e.target.id==='ov')closeDr();if(e.target.id==='pk'&&authed&&isOwn)$('#pk').classList.remove('on')});
 document.addEventListener('input',e=>{if(e.target.closest('#dr'))dirty=true;if(e.target.id==='q'){q=e.target.value.toLowerCase();renderMain()}
  if(e.target.id==='j_amt'||e.target.id==='j_extra')e.target.dataset.man=1;if(e.target.dataset.sz!==undefined||/^j_(ppc|extra|kid)$/.test(e.target.id)||e.target.closest('#lrows'))calcJs()});
-document.addEventListener('change',e=>{if(e.target.id==='m_nn'){const b=document.getElementById('mk_nnbox');if(b)b.style.display=e.target.value==='YES'?'':'none'}if(e.target.classList&&e.target.classList.contains('lsz')){sortRows();syncSz();calcJs();e.target.focus();return}if(e.target.id==='fLs'){fLs=e.target.value;renderMain();return}if(e.target.id==='fSt'){fSt=e.target.value;renderMain()}if(e.target.id==='dMon'){dMon=e.target.value;renderMain()}if(e.target.id==='payM'){payM=e.target.value;renderMain(true)}if(e.target.id==='dSales'){dSales=e.target.value;renderMain()}});
+document.addEventListener('change',e=>{if(e.target.id==='j_npos'||e.target.id==='j_opos')updLt();if(e.target.id==='m_nn'){const b=document.getElementById('mk_nnbox');if(b)b.style.display=e.target.value==='YES'?'':'none'}if(e.target.classList&&e.target.classList.contains('lsz')){sortRows();syncSz();calcJs();e.target.focus();return}if(e.target.id==='fLs'){fLs=e.target.value;renderMain();return}if(e.target.id==='fSt'){fSt=e.target.value;renderMain()}if(e.target.id==='dMon'){dMon=e.target.value;renderMain()}if(e.target.id==='payM'){payM=e.target.value;renderMain(true)}if(e.target.id==='dSales'){dSales=e.target.value;renderMain()}});
 document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if($('#sv').classList.contains('on'))$('#sv').classList.remove('on');else if($('#ov').classList.contains('on'))closeDr()});
 $('#newBtn').onclick=()=>{if(!me)return pickRole();openId=null;mode='new';$('#ov').classList.add('on');renderDrawer()};
 $('#jsBtn').onclick=()=>{if(!me)return pickRole();openId=null;mode='newjs';pendId=mkId();$('#ov').classList.add('on');renderDrawer()};
