@@ -282,7 +282,7 @@ function gate(){const box=$('#pickBox');
   box.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{r=b.dataset.g;draw()});
   $('#g_go').onclick=()=>{const nm=$('#g_n').value.trim().toUpperCase();if(!r||!nm)return toast('Choose a team and enter your name');db.doc('requests/'+uid).set({name:nm,role:r,at:Date.now()}).then(()=>{reqEdit=false;myReq={name:nm,role:r};gate()}).catch(()=>toast('Send failed. Check your connection and try again.'))}};draw()}
  $('#pk').classList.add('on')}
-const isHod=()=>!!me&&(me.role==='ACCOUNT'&&realAdmin()||!preview&&!!(roles[uid]&&roles[uid].hod));
+const isHod=()=>!!me&&(me.role==='ACCOUNT'&&realAdmin()||(preview?Object.values(roles||{}).some(x=>x&&x.hod&&x.role===preview&&String(x.name||'').toUpperCase()===String(pvName||'').toUpperCase()):!!(roles[uid]&&roles[uid].hod)));
 const memoList=()=>Object.values(memos).sort((a,b)=>(b.at||0)-(a.at||0));
 const isRead=(m,u)=>!!mreads[(u||uid)+'_'+m.id];
 const unreadMemos=()=>uid&&me?memoList().filter(m=>m.byUid!==uid&&!isRead(m)):[];
