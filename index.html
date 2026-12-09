@@ -346,7 +346,7 @@ const aBul=j=>j.stage==='artwork'?'<span class="dbul prog">PENDING</span>':'<spa
 const desNames=()=>[...new Set(Object.values(roles||{}).filter(x=>x&&x.role==='DESIGNER').map(x=>String(x.name||'').trim().toUpperCase()).concat(Object.values(jobs).map(j=>String(j.designer||'').toUpperCase())).filter(Boolean))].sort();
 const dBul=j=>j.dStat?`<span class="dbul ${j.dStat==='FINAL MOCKUP'?'fin':'prog'}">${esc(j.dStat)}</span>`:'';
 const desBox=j=>{const mineD=me&&me.role==='DESIGNER'?String(me.name||'').toUpperCase():'';const ns=desNames();if(mineD&&!ns.includes(mineD))ns.push(mineD);
- return `<div class="g2" style="margin-bottom:10px"><div><label for="a_des">Designer In Charge</label>${sel('a_des',ns,j.designer||mineD)}</div><div><label for="a_dst">Form Status</label>${sel('a_dst',['ON PROGRESS','FINAL MOCKUP'],j.dStat||'ON PROGRESS')}</div><div class="w"><button data-a="desSave">Save Designer & Status</button> ${dBul(j)}</div></div>`};
+ return `<div class="g2" style="margin-bottom:10px"><div><label for="a_des">Designer In Charge</label>${sel('a_des',ns,j.designer||mineD)}</div><div><label for="a_dst">Form Status</label>${sel('a_dst',['ON PROGRESS','FINAL MOCKUP'],j.dStat||'ON PROGRESS')}</div><div class="w">${upl('a_cimg','Collar / Neck Picture (For Jobsheet)',j.collarImg)}</div><div class="w"><button data-a="desSave">Save Designer & Status</button> ${dBul(j)}</div></div>`};
 const pvNames=r=>r==='SALES'?salesNames():[...new Set(Object.entries(roles||{}).filter(([i,x])=>x&&x.role===r&&i!==uid).map(([i,x])=>String(x.name||'').trim().toUpperCase()).filter(Boolean))].sort();
 const jobT=j=>{const n=String((j.js&&j.js.jobName)||j.jobName||'').trim();return n?n+' - '+pcs(j)+'PCS':''};
 const JSC={'PICK-UP':'#cfe6ff','LALAMOVE':'#ffd6e0','POSTAGE':'#d3f5cf','BUS (KB)':'#fff3a8','BUS':'#fff3a8','BUS (OTHERS)':'#e7dbff'};
@@ -540,10 +540,11 @@ function sheet(j){const s=j.js||{},L=legacyList(s),t=pcs(j),d=v=>esc(v||'—');c
  <table><tr><th colspan="2" class="cap">DETAIL OF DELIVERY</th></tr><tr><th style="width:30%">NAME</th><td>${d(s.customerName)}</td></tr><tr><th>ADDRESS</th><td>${d(s.address)}</td></tr><tr><th>TEL. NO</th><td>${d(s.phone)}</td></tr></table></div>
  <table><tr><th style="text-align:center">NECK TYPES</th><th style="text-align:center">SLEEVES</th><th style="text-align:center">BODY TYPES</th></tr><tr><td style="text-align:center;padding:10px 6px;font-size:15px;font-weight:600">${d(s.neck)}</td><td style="text-align:center;padding:10px 6px;font-size:15px;font-weight:600">${d(s.sleeve)}</td><td style="text-align:center;padding:10px 6px;font-size:15px;font-weight:600">${d(s.body)}</td></tr></table>
  <table><tr><th style="text-align:center">MATERIAL</th></tr><tr><td style="text-align:center;font-size:30px;font-weight:900;letter-spacing:1px;padding:12px 6px">${d(s.material)}</td></tr></table>
- <div class="two">${im(s.mockImg,'FINAL MOCKUP')}<div><table><tr><th colspan="3" class="cap">PLACEMENT OF NAME/NUMBER</th></tr><tr><th></th><th>POSITION</th><th>SPECIFIC POSITION</th></tr>
- <tr><th>NAME</th><td>${d(s.namePos)}</td><td>${d(s.nameSpec)}</td></tr><tr><th>NUMBER</th><td>${d(s.numPos)}</td><td>${d(s.numSpec)}</td></tr></table>
- <table><tr><th>NECK / COLLAR</th><td>${d(s.collar)}</td></tr><tr><th>COLOR CODE</th><td>${d(s.color)}</td></tr><tr><th>INSERT / OUTSERT</th><td>${d(s.io)}</td></tr></table>
+ <div class="two">${im(s.mockImg,'FINAL MOCKUP')}<div><table style="margin-top:8px"><tr><th>NECK / COLLAR</th><td>${d(s.collar)}</td></tr><tr><th>COLOR CODE</th><td>${d(s.color)}</td></tr><tr><th>INSERT / OUTSERT</th><td>${d(s.io)}</td></tr></table>
+ ${im(j.collarImg||s.collarImg,'COLLAR / NECK')}
  ${im(s.backtapeImg,'BACKTAPE')}</div></div>
+ <table><tr><th colspan="3" class="cap">PLACEMENT OF NAME/NUMBER</th></tr><tr><th style="width:18%"></th><th>POSITION</th><th>SPECIFIC POSITION</th></tr>
+ <tr><th>NAME</th><td>${d(s.namePos)}</td><td>${d(s.nameSpec)}</td></tr><tr><th>NUMBER</th><td>${d(s.numPos)}</td><td>${d(s.numSpec)}</td></tr></table>
  <table class="szt"><tr><th colspan="${SZ.Adult.length}" class="cap">SIZE &amp; QUANTITY · KIDS ${sumK} · ADULT ${t-sumK} · TOTAL ${t} PCS</th></tr>${row(SZ.Kids.concat(['','','','','','']).slice(0,SZ.Adult.length))}${row(SZ.Adult)}</table>
  <table style="margin-bottom:0"><tr><th class="cap">LIST NAME (SORT SMALL SIZE TO BIG SIZE) · ${L.length} NAMES</th></tr></table>
  ${L.length?`<table class="nlt" style="margin-top:0"><tr><th style="width:50px">BIL</th><th style="width:80px">SIZE</th><th>NAME</th><th style="width:80px">NO</th></tr>${L.map((r,k)=>`<tr><td>${k+1}</td><td>${esc(r.sz)}</td><td>${esc(r.n)}</td><td>${esc(r.no)}</td></tr>`).join('')}</table>`:'<div class="box" style="min-height:0"><p>No name list</p></div>'}
@@ -695,8 +696,8 @@ const A={
  expAdd(){const d=val('ex_d'),c=val('ex_c'),t=val('ex_t'),a=+val('ex_a');if(!d||!a)return toast('Enter date and amount');const id='exp_'+Date.now(),v={d,cat:c||'OTHERS',desc:t,amt:a,by:me.name};fin[id]=v;renderMain();
   if(db&&authed)db.doc('fin/'+id).set(v).then(()=>toast('Expense added')).catch(()=>{delete fin[id];renderMain();toast('No access')})},
  expDel(a){const id=a.dataset.id;if(!confirm('Delete this expense?'))return;delete fin[id];renderMain();if(db&&authed)db.doc('fin/'+id).delete().catch(()=>toast('No access'))},
- desSave(){const d=val('a_des'),st=val('a_dst');if(!d)return toast('Choose the designer');act(openId,j=>{j.designer=d;j.dStat=st},`Designer: ${d} · ${st}`)},
- sendMock(){const l=val('a_link');if(l&&!/^https:\/\//i.test(l))return toast('Link must start with https://, or leave it empty');act(openId,j=>{if(val('a_des'))j.designer=val('a_des');j.mockBy=j.designer||me.name;if(val('a_dst'))j.dStat=val('a_dst');j.mockups=j.mockups||[];j.mockups.push({link:l,note:val('a_note'),at:nowStr()})},`Mockup draft v${(jobs[openId].mockups||[]).length+1} sent`,'semak_mockup')},
+ desSave(){const d=val('a_des'),st=val('a_dst');if(!d)return toast('Choose the designer');act(openId,j=>{j.designer=d;j.dStat=st;if(val('a_cimg'))j.collarImg=val('a_cimg')},`Designer: ${d} · ${st}`)},
+ sendMock(){const l=val('a_link');if(l&&!/^https:\/\//i.test(l))return toast('Link must start with https://, or leave it empty');act(openId,j=>{if(val('a_cimg'))j.collarImg=val('a_cimg');if(val('a_des'))j.designer=val('a_des');j.mockBy=j.designer||me.name;if(val('a_dst'))j.dStat=val('a_dst');j.mockups=j.mockups||[];j.mockups.push({link:l,note:val('a_note'),at:nowStr()})},`Mockup draft v${(jobs[openId].mockups||[]).length+1} sent`,'semak_mockup')},
  mockFix(){const f=val('a_fix');if(!f)return toast('Write the requested revision');act(openId,j=>{j.mockups[j.mockups.length-1].fix=f},'Mockup revision: '+f,'mockup')},
  mockOk(){act(openId,j=>{j.mockups[j.mockups.length-1].final=true;j.dStat='FINAL MOCKUP'},'Customer approved. Final mockup','jobsheet')},
  editJs(){mode='js';renderDrawer();const f=$('#dr .sec');f&&f.scrollIntoView()},
@@ -726,7 +727,7 @@ const A={
   $('#lrows').insertAdjacentHTML('beforeend',L.map(rowH).join(''));$('#j_paste').value='';sortRows();syncSz();calcJs();toast(L.length+' rows added')},
  payOk(){act(openId,j=>{(j.payments||[]).forEach(p=>p.ok=true);j.acc={by:me.name,at:nowStr(),note:val('a_note')}},'Account approved payment'+(val('a_note')?': '+val('a_note'):''),'artwork')},
  payNo(){const n=val('a_note');if(!n)return toast('Write the rejection reason in the note');act(openId,null,'Account rejected: '+n,'jobsheet')},
- sendArt(){const l=val('a_link');if(!/^https:\/\//i.test(l))return toast('Enter an artwork link starting with https://');act(openId,j=>{if(val('a_des'))j.designer=val('a_des');if(val('a_dst'))j.dStat=val('a_dst');j.artBy=j.designer||me.name;j.artAt=Date.now();j.artwork={link:l,img:val('a_img')}},'Artwork sent for review','semak_artwork')},
+ sendArt(){const l=val('a_link');if(!/^https:\/\//i.test(l))return toast('Enter an artwork link starting with https://');act(openId,j=>{if(val('a_cimg'))j.collarImg=val('a_cimg');if(val('a_des'))j.designer=val('a_des');if(val('a_dst'))j.dStat=val('a_dst');j.artBy=j.designer||me.name;j.artAt=Date.now();j.artwork={link:l,img:val('a_img')}},'Artwork sent for review','semak_artwork')},
  artFix(){const f=val('a_fix');if(!f)return toast('Write the revision');act(openId,j=>{j.artwork.fix=f},'Artwork revision: '+f,'artwork')},
  artOk(){act(openId,j=>{j.artwork.fix='';j.artwork.ok=nowStr()},'Artwork approved. Submitted to Operation','pola')},
  pickFac(b){const f=b.dataset.f;$('#a_fac').value=f;b.parentNode.querySelectorAll('button').forEach(x=>x.className=x===b?'pri':'ghost')},
