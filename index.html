@@ -114,6 +114,7 @@ h5{margin:14px 0 0;font-size:15px;border-bottom:2px solid var(--em);padding-bott
 </nav>
 <main id="main"><p class="empty">Loading…</p></main>
 <div class="ov" id="ov"><div class="dr" id="dr" role="dialog" aria-modal="true"></div></div>
+<div class="ov" id="mg" role="dialog" aria-modal="true" style="justify-content:center;align-items:flex-start;z-index:60"><div class="pick" id="mgBox"></div></div>
 <div class="ov" id="pk" style="justify-content:center;align-items:flex-start"><div class="pick" id="pickBox"></div></div>
 <div id="sv" role="dialog" aria-modal="true"><div class="bar"><button id="pdfBtn">Download PDF</button><button id="dlBtn">Download Image (PNG)</button><button class="x" id="svX">Close</button></div><div class="wrap"></div></div>
 <div class="toast" id="toast"></div>
@@ -199,7 +200,7 @@ function renderMain(force){if(!force&&(view==='team'||view==='memo'||view==='das
  if(me&&me.role==='SALES')all=all.filter(j=>sameS(j,me.name));
  const myQ=all.filter(j=>me&&j.stage!=='siap'&&(ST[SI[j.stage]].r===me.role)&&(me.role!=='DESIGNER'||!j.designer||!me.name||j.designer===String(me.name).toUpperCase()));
  $('#nMine').textContent=myQ.length;
- const unr=unreadMemos(),nb=myQ.length+unr.length;$('#nMemo').textContent=unr.length;$('#nMemo').hidden=!unr.length;$('#nBell').textContent=nb;document.title=(nb?'('+nb+') ':'')+'APEXFIT Workflow';notifyNew(myQ,unr);
+ const unr=unreadMemos(),nb=myQ.length+unr.length;$('#nMemo').textContent=unr.length;$('#nMemo').hidden=!unr.length;$('#nBell').textContent=nb;document.title=(nb?'('+nb+') ':'')+'APEXFIT Workflow';notifyNew(myQ,unr);memoGate(unr);
  document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===view));
  $('#meLbl').textContent=me?`${me.name} · ${ROLES[me.role]}`:'';
  let h=(unr.length&&view!=='memo'?`<div class="bnr"><span><b>${unr.length} Unread Memo${unr.length>1?'s':''}</b> Please open and press Read.</span><button class="pri" data-a="goMemo">Open Memo</button></div>`:'')+(live?'':`<p class="note">${conn==='wait'?'Connecting to database…':'Database unreachable. Check your internet connection and refresh. Changes now are temporary.'}</p>`);
@@ -290,13 +291,15 @@ const toL=m=>!m.to||!m.to.length||m.to.includes('ALL')?'All Team':m.to.map(r=>RO
 const visMemos=()=>memoList().filter(m=>m.byUid===uid||isHod()||mFor(m,me&&me.role));
 const unreadMemos=()=>uid&&me?memoList().filter(m=>m.byUid!==uid&&mFor(m,me.role)&&!isRead(m)):[];
 function subMemo(){if(memoSub||!db)return;memoSub=true;
- db.collection('memos').onSnapshot(sn=>{const n={};sn.docs.forEach(d=>{const v=d.data()||{};n[d.id]={id:d.id,title:String(v.title||''),body:String(v.body||''),by:String(v.by||''),byUid:String(v.byUid||''),at:+v.at||0,to:Array.isArray(v.to)?v.to.map(String):[]}});memos=n;renderMain()},()=>{});
+ db.collection('memos').onSnapshot(sn=>{const n={};sn.docs.forEach(d=>{const v=d.data()||{};n[d.id]={id:d.id,title:String(v.title||''),body:String(v.body||''),by:String(v.by||''),byUid:String(v.byUid||''),at:+v.at||0,to:Array.isArray(v.to)?v.to.map(String):[]}});memos=n;renderMain();if(me)memoGate(unreadMemos())},()=>{});
  db.collection('memoreads').onSnapshot(sn=>{const n={};sn.docs.forEach(d=>{const v=d.data()||{};n[d.id]={name:String(v.name||''),at:+v.at||0}});mreads=n;renderMain()},()=>{})}
 function notifyNew(myQ,unr){const nk=me?me.role+'|'+me.name:'';if(nk!==window.__nk){window.__nk=nk;nPrev=null}const ids=new Set(myQ.map(j=>j.id).concat(unr.map(m=>'m'+m.id)));
  if(nPrev&&live){const nt=myQ.filter(j=>!nPrev.has(j.id)),nm=unr.filter(m=>!nPrev.has('m'+m.id));
   const msg=nm.length?'New Memo: '+nm[0].title:nt.length?(nt.length>1?nt.length+' new tasks for you':'New task: '+nt[0].jobName):'';
   if(msg){toast(msg);try{if(window.Notification&&Notification.permission==='granted'&&document.hidden)new Notification('APEXFIT',{body:msg,icon:'favicon-32.png'})}catch(e){}}}
  if(live&&me)nPrev=ids}
+function memoGate(unr){const g=$('#mg');if(!unr.length||preview){g.classList.remove('on');return}const m=unr[unr.length-1];if(g.classList.contains('on')&&g.dataset.id===m.id)return;g.dataset.id=m.id;
+ $('#mgBox').innerHTML=`<p class="rdl" style="margin:0">New Memo${unr.length>1?' (1 of '+unr.length+')':''}</p><h2 style="margin:4px 0 6px;font-size:26px">${esc(m.title)}</h2><p class="rdl" style="margin:0">From ${esc(m.by)} · To ${esc(toL(m))} · ${esc(new Date(m.at).toLocaleString('en-MY',{dateStyle:'medium',timeStyle:'short'}))}</p><pre style="white-space:pre-wrap;font:inherit;margin:14px 0;max-height:50vh;overflow:auto">${esc(m.body)}</pre><p class="s" style="margin:0 0 12px">Please press Read to continue using the workflow.</p><button class="pri" data-a="memoRead" data-id="${esc(m.id)}" style="width:100%;font-size:18px">Read</button>`;g.classList.add('on')}
 function memoView(myQ){const adm=isHod(),L=visMemos(),mem=Object.entries(roles||{}).filter(([i,r])=>r&&r.name);
  const perm=window.Notification?Notification.permission:'na';
  let h=`<section class="panel"><h3>Notifications</h3><p class="s">${myQ.length?`You have <b>${myQ.length}</b> job${myQ.length>1?'s':''} waiting for your action.`:'No jobs waiting for your action.'} ${myQ.length?'<button data-a="goTasks">Open Tasks</button>':''}</p>
