@@ -351,6 +351,9 @@ const desBox=j=>{const mineD=me&&me.role==='DESIGNER'?String(me.name||'').toUppe
 const pvNames=r=>r==='SALES'?salesNames():[...new Set(Object.entries(roles||{}).filter(([i,x])=>x&&x.role===r&&i!==uid).map(([i,x])=>String(x.name||'').trim().toUpperCase()).filter(Boolean))].sort();
 const jobT=j=>{const n=String((j.js&&j.js.jobName)||j.jobName||'').trim();return n?n+' - '+pcs(j)+'PCS':''};
 const JSC={'PICK-UP':'#cfe6ff','LALAMOVE':'#ffd6e0','POSTAGE':'#d3f5cf','BUS (KB)':'#fff3a8','BUS':'#fff3a8','BUS (OTHERS)':'#e7dbff'};
+const isAcc=()=>!!me&&me.role==='ACCOUNT'&&realAdmin();
+const isoD=t=>{const d=new Date(t);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const sdSet=j=>{const v=isAcc()&&val('j_sdate');if(v){const[y,m,d]=v.split('-').map(Number);j.submittedAt=new Date(y,m-1,d,12).getTime()}else j.submittedAt=j.submittedAt||Date.now()};
 const sameS=(j,n)=>!n||String(j.salesName||'').trim().toUpperCase()===n.toUpperCase();
 function salesChart(name){const d=new Date();const ks=[];for(let k=5;k>=0;k--)ks.push(ym(new Date(d.getFullYear(),d.getMonth()-k,1)));
  const js=Object.values(jobs).filter(j=>sameS(j,name));
@@ -478,7 +481,7 @@ function jsForm(j){const s=j.js||{};const sz=s.sizes||{};const L=legacyList(s);r
  <div><label for="j_collar">Neck / Collar</label>${sel('j_collar',OPT.collar,s.collar)}</div><div><label for="j_col">Colour Code</label>${sel('j_col',['BLACK','WHITE','OTHERS'],s.color)}</div>
  <div><label for="j_io">Insert / Outsert</label>${sel('j_io',OPT.io,s.io)}</div>
  <h5 class="w">Delivery</h5>
- <div><label for="j_del">Delivery Method *</label>${sel('j_del',OPT.deliv,s.delivery||'BUS (KB)')}</div>${fld('j_need','Date Of Delivery *',s.dateNeeded||j.dueDate,'date')}
+ <div><label for="j_del">Delivery Method *</label>${sel('j_del',OPT.deliv,s.delivery||'BUS (KB)')}</div>${fld('j_need','Date Of Delivery *',s.dateNeeded||j.dueDate,'date')}${isAcc()?fld('j_sdate','Submit Date (Account Only)',isoD(j.submittedAt||Date.now()),'date'):`<div><label>Submit Date</label><input disabled value="${new Date(j.submittedAt||Date.now()).toLocaleDateString('en-GB')}" title="Set automatically when the jobsheet is created. Only Account can change it."></div>`}
  <h5 class="w">Detail Of Delivery</h5>
  ${fld('j_cust','Name *',s.customerName||j.customer)}${fld('j_tel','Phone No. *',s.phone||j.phone,'tel')}
  ${fld('j_addr','Address',s.address,'area',1)}
@@ -540,7 +543,7 @@ function sheet(j){const s=j.js||{},L=legacyList(s),t=pcs(j),d=v=>esc(v||'—'),h
  return `<div class="sheet" id="sheet" style="--jsh:${JSC[String(s.delivery||'').toUpperCase()]||'#ffd6e0'}"><div class="hd"><div><b>APEXFIT</b> &nbsp;JOBSHEET</div><div>${esc(j.code)}</div><div>DUE DATE: ${fmtD(s.dateNeeded||j.dueDate)}</div></div>
  <div class="two"><table><tr><th class="cap">JOB NAME</th></tr><tr><td style="font-size:24px;font-weight:900;text-align:center;vertical-align:middle;height:58px">${d(jobT(j))}</td></tr></table>
  <table><tr><th colspan="2" class="cap">OPERATION DEPARTMENT</th></tr><tr><th style="width:45%">DELIVERY METHOD</th><td>${d(s.delivery)}</td></tr><tr><th>DATE SEND TO PRODUCTION</th><td>${fmtD(j.pola?.dateSend)}</td></tr></table></div>
- <div class="two"><table><tr><th colspan="2" class="cap">SALES DEPARTMENT</th></tr><tr><th style="width:35%">SALES</th><td>${d(j.salesName)}</td></tr><tr><th>JOBSHEET</th><td>${d(j.jsBy||j.salesName)}</td></tr><tr><th>SUBMIT DATE</th><td>${j.submittedAt?new Date(j.submittedAt).toLocaleDateString('en-GB'):'—'}</td></tr></table>
+ <div class="two"><table><tr><th colspan="2" class="cap">SALES DEPARTMENT</th></tr><tr><th style="width:35%">SALES</th><td>${d(j.salesName)}</td></tr><tr><th>JOBSHEET</th><td>${d(j.jsBy||j.salesName)}</td></tr><tr><th>SUBMIT DATE</th><td>${new Date(j.submittedAt||Date.now()).toLocaleDateString('en-GB')}</td></tr></table>
  <table><tr><th colspan="2" class="cap">DETAIL OF DELIVERY</th></tr><tr><th style="width:30%">NAME</th><td>${d(s.customerName)}</td></tr><tr><th>ADDRESS</th><td>${d(s.address)}</td></tr><tr><th>TEL. NO</th><td>${d(s.phone)}</td></tr></table></div>
  <table><tr><th style="text-align:center">NECK TYPES</th><th style="text-align:center">SLEEVES</th><th style="text-align:center">BODY TYPES</th></tr><tr><td style="text-align:center;padding:10px 6px;font-size:15px;font-weight:600">${d(s.neck)}</td><td style="text-align:center;padding:10px 6px;font-size:15px;font-weight:600">${d(s.sleeve)}</td><td style="text-align:center;padding:10px 6px;font-size:15px;font-weight:600">${d(s.body)}</td></tr></table>
  <table><tr><th style="text-align:center">MATERIAL</th></tr><tr><td style="text-align:center;font-size:30px;font-weight:900;letter-spacing:1px;padding:12px 6px">${d(s.material)}</td></tr></table>
@@ -705,13 +708,13 @@ const A={
  mockFix(){const f=val('a_fix');if(!f)return toast('Write the requested revision');act(openId,j=>{j.mockups[j.mockups.length-1].fix=f},'Mockup revision: '+f,'mockup')},
  mockOk(){act(openId,j=>{j.mockups[j.mockups.length-1].final=true;j.dStat='FINAL MOCKUP'},'Customer approved. Final mockup','jobsheet')},
  editJs(){mode='js';renderDrawer();const f=$('#dr .sec');f&&f.scrollIntoView()},
- saveJs(){const s=readJs(false);act(openId,j=>{j.js=s;syncPay(j)},'Jobsheet draft saved');mode='js';renderDrawer()},
- saveJsLater(){const s=readJs(true);if(s)act(openId,j=>{j.jobName=s.jobName||j.jobName;const ok=(j.payments||[]).find(p=>p.src==='js')?.ok;j.js=s;syncPay(j);if(ok&&j.payments[0])j.payments[0].ok=true},'Jobsheet updated')},
- async submitJs(){const s=readJs(true);if(!s)return;const id=openId;const iv=jobs[id]&&!jobs[id].invNo?await reserveInv(id):null;delete draftInv[id];act(id,j=>{j.js=s;j.jobName=s.jobName||j.jobName;j.jsBy=me.name;if(!j.invNo&&iv){j.invNo=iv.no;j.invAt=iv.at}syncPay(j);j.dueDate=s.dateNeeded||j.dueDate;j.submittedAt=j.submittedAt||Date.now()},'Job submitted to Account','akaun')},
+ saveJs(){const s=readJs(false);act(openId,j=>{j.js=s;syncPay(j);sdSet(j)},'Jobsheet draft saved');mode='js';renderDrawer()},
+ saveJsLater(){const s=readJs(true);if(s)act(openId,j=>{j.jobName=s.jobName||j.jobName;const ok=(j.payments||[]).find(p=>p.src==='js')?.ok;j.js=s;syncPay(j);sdSet(j);if(ok&&j.payments[0])j.payments[0].ok=true},'Jobsheet updated')},
+ async submitJs(){const s=readJs(true);if(!s)return;const id=openId;const iv=jobs[id]&&!jobs[id].invNo?await reserveInv(id):null;delete draftInv[id];act(id,j=>{j.js=s;j.jobName=s.jobName||j.jobName;j.jsBy=me.name;if(!j.invNo&&iv){j.invNo=iv.no;j.invAt=iv.at}syncPay(j);j.dueDate=s.dateNeeded||j.dueDate;sdSet(j)},'Job submitted to Account','akaun')},
  async createJs(){const s=readJs(true);if(!s)return;const id=pendId||mkId();const iv=await reserveInv(id);delete draftInv[id];pendId='';const d=new Date();
   const j={id,code:'AF'+String(d.getFullYear()).slice(2)+String(d.getMonth()+1).padStart(2,'0')+'-'+id.slice(-4).toUpperCase(),jobName:s.jobName,salesName:me.name,jsBy:me.name,dueDate:s.dateNeeded,customer:s.customerName,phone:s.phone,neck:s.neck,sleeve:s.sleeve,cutting:s.body,
    stage:'akaun',js:s,invNo:iv.no,invAt:iv.at,mockups:[],payments:[],createdAt:Date.now(),submittedAt:Date.now(),updatedAt:Date.now(),history:[{t:nowStr(),who:me.name,role:me.role,msg:'Job submitted directly to Account (new jobsheet)'}]};
-  syncPay(j);put(j);openId=id;mode=null;renderDrawer();toast('Job submitted to Account')},
+  sdSet(j);syncPay(j);put(j);openId=id;mode=null;renderDrawer();toast('Job submitted to Account')},
  sheet:openSheet,
  async inv(){let j=jobs[openId];if(!j)return;if(!j.invNo){const iv=await reserveInv(j.id);delete draftInv[j.id];j=JSON.parse(JSON.stringify(jobs[j.id]));j.invNo=iv.no;j.invAt=iv.at;put(j)}openInv(j)},
  jsPrev(){const s=readJs(false);const base=mode==='newjs'?{code:mkCode(pendId||(pendId=mkId())),salesName:me.name,payments:[]}:JSON.parse(JSON.stringify(jobs[openId]));
