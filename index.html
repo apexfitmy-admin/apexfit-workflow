@@ -32,6 +32,7 @@ label{display:block;font-size:14px;font-weight:600;margin-bottom:4px}
 .tabs{display:flex;gap:4px;padding:0 max(4vw,16px);border-bottom:1px solid var(--ln);overflow-x:auto}
 .tabs button{background:none;border-radius:0;border-bottom:3px solid transparent;flex:none}.tabs button[aria-selected=true]{border-color:var(--em);color:var(--ink);font-weight:800}
 .bnr{background:#fff5b8;border:1px solid var(--em);border-radius:12px;padding:10px 14px;margin:0 0 12px;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;color:#111}.memo{border-left:4px solid var(--em)}.memo.rd{border-left-color:var(--ln);opacity:.85}.memo pre{white-space:pre-wrap;font:inherit;margin:8px 0}.rdl{font-size:13px;color:var(--mut)}
+.dbul{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:700}.dbul::before{content:'';width:10px;height:10px;border-radius:50%;background:#ffd400;border:1px solid #111}.dbul.fin::before{background:#16a34a}
 .tabs .n{display:inline-block;min-width:22px;padding:0 6px;margin-left:6px;border-radius:11px;background:var(--pk);color:var(--pkI);font-size:13px}
 main{padding:20px max(4vw,16px) 60px}
 .note{background:var(--pk);color:var(--pkI);padding:10px 14px;border-radius:10px;margin-bottom:16px;font-size:15px}
@@ -190,13 +191,13 @@ const val=id=>{const e=document.getElementById(id);return e?e.value.trim():''};
 /* ---------- main views ---------- */
 function card(j){const s=ST[SI[j.stage]]||ST[0];const d=dLeft(j.dueDate);const mine=me&&s.r===me.role;
  return `<button class="tk${mine?' mine':''}" data-open="${esc(j.id)}"><b>${esc(j.jobName)}</b>
- <span class="m"><span>${esc(s.t)}</span><span>${esc(j.code)}</span><span>${pcs(j)} pcs</span><span>${esc(j.salesName)}</span>
+ <span class="m"><span>${esc(s.t)}</span><span>${esc(j.code)}</span><span>${pcs(j)} pcs</span><span>${esc(j.salesName)}</span>${j.designer&&gOf(j)<=3?`<span>🎨 ${esc(j.designer)}</span>`:''}${gOf(j)<=3?dBul(j):''}
  ${d===null?'':`<span class="${d<3&&j.stage!=='siap'?'late':''}">${d<0?`${-d} Days Late`:d===0?'Today':d+' Days Left'}</span>`}</span>
  ${j.stage==='mockup'&&(j.mockups||[]).length?`<span class="pill p" style="margin-top:6px">Revision v${j.mockups.length+1}</span>`:''}</button>`}
 function renderMain(){if(view==='team'||view==='memo'){const ae=document.activeElement;if(ae&&ae.closest&&ae.closest('#main')&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName))return}
  let all=Object.values(jobs).sort((a,b)=>(a.dueDate||'9').localeCompare(b.dueDate||'9'));
  if(me&&me.role==='SALES')all=all.filter(j=>sameS(j,me.name));
- const myQ=all.filter(j=>me&&j.stage!=='siap'&&(ST[SI[j.stage]].r===me.role));
+ const myQ=all.filter(j=>me&&j.stage!=='siap'&&(ST[SI[j.stage]].r===me.role)&&(me.role!=='DESIGNER'||!j.designer||!me.name||j.designer===String(me.name).toUpperCase()));
  $('#nMine').textContent=myQ.length;
  const unr=unreadMemos(),nb=myQ.length+unr.length;$('#nMemo').textContent=unr.length;$('#nMemo').hidden=!unr.length;$('#nBell').textContent=nb;document.title=(nb?'('+nb+') ':'')+'APEXFIT Workflow';notifyNew(myQ,unr);
  document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===view));
@@ -281,6 +282,10 @@ function applyMe(){if(!authed)return;const mine=roles[uid];
  renderMain();if(openId&&!dirty&&me)renderDrawer()}
 
 /* ---------- dashboard ---------- */
+const desNames=()=>[...new Set(Object.values(roles||{}).filter(x=>x&&x.role==='DESIGNER').map(x=>String(x.name||'').trim().toUpperCase()).concat(Object.values(jobs).map(j=>String(j.designer||'').toUpperCase())).filter(Boolean))].sort();
+const dBul=j=>j.dStat?`<span class="dbul ${j.dStat==='FINAL MOCKUP'?'fin':'prog'}">${esc(j.dStat)}</span>`:'';
+const desBox=j=>{const mineD=me&&me.role==='DESIGNER'?String(me.name||'').toUpperCase():'';const ns=desNames();if(mineD&&!ns.includes(mineD))ns.push(mineD);
+ return `<div class="g2" style="margin-bottom:10px"><div><label for="a_des">Designer In Charge</label>${sel('a_des',ns,j.designer||mineD)}</div><div><label for="a_dst">Form Status</label>${sel('a_dst',['ON PROGRESS','FINAL MOCKUP'],j.dStat||'ON PROGRESS')}</div><div class="w"><button data-a="desSave">Save Designer & Status</button> ${dBul(j)}</div></div>`};
 const pvNames=r=>r==='SALES'?salesNames():[...new Set(Object.entries(roles||{}).filter(([i,x])=>x&&x.role===r&&i!==uid).map(([i,x])=>String(x.name||'').trim().toUpperCase()).filter(Boolean))].sort();
 const sameS=(j,n)=>!n||String(j.salesName||'').trim().toUpperCase()===n.toUpperCase();
 function salesChart(name){const d=new Date();const ks=[];for(let k=5;k>=0;k--)ks.push(ym(new Date(d.getFullYear(),d.getMonth()-k,1)));
@@ -509,11 +514,11 @@ function actionPanel(j){const s=ST[SI[j.stage]];if(!can(s.r))return `<div class=
  const box=(t,inner,btns)=>`<div class="act"><h4>${t}</h4>${inner}<div class="btns">${btns}</div></div>`;
  const n=(j.mockups||[]).length;
  switch(j.stage){
- case 'mockup':return box(`Send Mockup Draft v${n+1}`,`${n?`<p style="margin:0 0 8px">Revision requested: <b>${esc(j.mockups[n-1].fix||'')}</b></p>`:''}<label for="a_link">Mockup Draft Link (Drive / Picture) (If Any)</label><input id="a_link" type="url" placeholder="https://"><label for="a_note" style="margin-top:8px">Note</label><input id="a_note">`,`<button class="pri" data-a="sendMock">Send Draft To Sales</button>`);
+ case 'mockup':return box(`Send Mockup Draft v${n+1}`,`${desBox(j)}${n?`<p style="margin:0 0 8px">Revision requested: <b>${esc(j.mockups[n-1].fix||'')}</b></p>`:''}<label for="a_link">Mockup Draft Link (Drive / Picture) (If Any)</label><input id="a_link" type="url" placeholder="https://"><label for="a_note" style="margin-top:8px">Note</label><input id="a_note">`,`<button class="pri" data-a="sendMock">Send Draft To Sales</button>`);
  case 'semak_mockup':return box(`Review Draft v${n} With Customer`,`<p style="margin:0 0 8px">Draft: ${lnk(j.mockups[n-1]?.link,'Open Mockup v'+n)}</p><label for="a_fix">Customer Revision Request (If Any)</label><textarea id="a_fix" placeholder="e.g. add sponsor logo on right sleeve"></textarea>`,`<button class="pri" data-a="mockOk">Customer Approved: Final Mockup</button><button class="dang" data-a="mockFix">Send Revision To Designer</button>`);
  case 'jobsheet':return box('Submit Job','Fill in the jobsheet, then submit to Account for payment check.',`<button class="pri" data-a="editJs">Fill / Edit Jobsheet</button>`);
  case 'akaun':return box('Verify Payment',`<div class="kv"><div><span>Total Sales</span>${rm(sAmt(j))}</div><div><span>Types Of Payment</span>${esc(j.js?.payType||'—')}</div><div><span>Received</span>${rm(paid(j))}</div><div><span>Reference</span>${esc(j.js?.payRef||'—')}</div></div><label for="a_note" style="margin-top:10px">Account Note</label><input id="a_note">`,`<button class="pri" data-a="payOk">Approve: Payment Received</button><button class="dang" data-a="payNo">Reject, Return To Sales</button>`);
- case 'artwork':return box('Send Artwork',`${j.artwork?.fix?`<p style="margin:0 0 8px">Revision: <b>${esc(j.artwork.fix)}</b></p>`:''}<label for="a_link">Artwork Link *</label><input id="a_link" type="url" placeholder="https://" value="${esc(j.artwork?.link)}"><div style="margin-top:8px">${upl('a_img','Artwork Picture (Optional, For Jobsheet)',j.artwork?.img)}</div>`,`<button class="pri" data-a="sendArt">Send For Review</button>`);
+ case 'artwork':return box('Send Artwork',`${desBox(j)}${j.artwork?.fix?`<p style="margin:0 0 8px">Revision: <b>${esc(j.artwork.fix)}</b></p>`:''}<label for="a_link">Artwork Link *</label><input id="a_link" type="url" placeholder="https://" value="${esc(j.artwork?.link)}"><div style="margin-top:8px">${upl('a_img','Artwork Picture (Optional, For Jobsheet)',j.artwork?.img)}</div>`,`<button class="pri" data-a="sendArt">Send For Review</button>`);
  case 'semak_artwork':return box('Review Artwork (Sales & Customer)',`<p style="margin:0 0 8px">${lnk(j.artwork?.link,'Open Artwork')}</p><label for="a_fix">Revision (If Any)</label><textarea id="a_fix"></textarea>`,`<button class="pri" data-a="artOk">Approve: Submit To Operation</button><button class="dang" data-a="artFix">Request Revision</button>`);
  case 'pola':return box('Arrange Files & Submit To Factory',`<div class="g2"><div><label for="a_by">Pola By *</label>${sel('a_by',OPT.polaBy,j.pola?.by||(OPT.polaBy.includes((me.name||'').toUpperCase())?me.name.toUpperCase():''))}</div><div><label for="a_fac">Factory / Print Team *</label>${sel('a_fac',OPT.factory,j.pola?.factory)}</div>${fld('a_ddel','Date Of Delivery *',j.js?.dateNeeded||j.dueDate,'date')}${fld('a_dsp','Date Send To Print *',j.pola?.dateSend||today(),'date')}${fld('a_file','Pola File Link (Per Jobsheet)',j.pola?.file,'url',1)}</div>`,`<button class="pri" data-a="toFac">Send To Print</button><button data-a="sheet">View Jobsheet</button>`);
  case 'produksi':return box('Waiting Printing Process',fld('a_note','Note From Factory',''),`<button class="pri" data-a="printed">Ready To Delivery</button>`);
@@ -558,9 +563,10 @@ const A={
   put(j);openId=id;mode=null;renderDrawer();toast('Mockup request sent')},
  editMk(){mode='mk';renderDrawer()},
  saveMk(){const o=readMockup();if(o)act(openId,j=>{Object.assign(j,o)},'Mockup details updated')},
- sendMock(){const l=val('a_link');if(l&&!/^https:\/\//i.test(l))return toast('Link must start with https://, or leave it empty');act(openId,j=>{j.mockups=j.mockups||[];j.mockups.push({link:l,note:val('a_note'),at:nowStr()})},`Mockup draft v${(jobs[openId].mockups||[]).length+1} sent`,'semak_mockup')},
+ desSave(){const d=val('a_des'),st=val('a_dst');if(!d)return toast('Choose the designer');act(openId,j=>{j.designer=d;j.dStat=st},`Designer: ${d} · ${st}`)},
+ sendMock(){const l=val('a_link');if(l&&!/^https:\/\//i.test(l))return toast('Link must start with https://, or leave it empty');act(openId,j=>{if(val('a_des'))j.designer=val('a_des');if(val('a_dst'))j.dStat=val('a_dst');j.mockups=j.mockups||[];j.mockups.push({link:l,note:val('a_note'),at:nowStr()})},`Mockup draft v${(jobs[openId].mockups||[]).length+1} sent`,'semak_mockup')},
  mockFix(){const f=val('a_fix');if(!f)return toast('Write the requested revision');act(openId,j=>{j.mockups[j.mockups.length-1].fix=f},'Mockup revision: '+f,'mockup')},
- mockOk(){act(openId,j=>{j.mockups[j.mockups.length-1].final=true},'Customer approved. Final mockup','jobsheet')},
+ mockOk(){act(openId,j=>{j.mockups[j.mockups.length-1].final=true;j.dStat='FINAL MOCKUP'},'Customer approved. Final mockup','jobsheet')},
  editJs(){mode='js';renderDrawer();const f=$('#dr .sec');f&&f.scrollIntoView()},
  saveJs(){const s=readJs(false);act(openId,j=>{j.js=s;syncPay(j)},'Jobsheet draft saved');mode='js';renderDrawer()},
  saveJsLater(){const s=readJs(true);if(s)act(openId,j=>{j.jobName=s.jobName||j.jobName;const ok=(j.payments||[]).find(p=>p.src==='js')?.ok;j.js=s;syncPay(j);if(ok&&j.payments[0])j.payments[0].ok=true},'Jobsheet updated')},
