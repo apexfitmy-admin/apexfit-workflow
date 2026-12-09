@@ -143,7 +143,7 @@ const ST=[
  {k:'mockup',g:0,t:'Designer Drafting',r:'DESIGNER',h:'Designer prepares the mockup draft'},
  {k:'semak_mockup',g:0,t:'Mockup Review',r:'SALES',h:'Sales reviews the draft with the customer'},
  {k:'jobsheet',g:1,t:'Fill & Submit Jobsheet',r:'SALES',h:'Final mockup approved. Sales fills the jobsheet'},
- {k:'akaun',g:1,t:'Payment Check',r:'ACCOUNT',h:'Account verifies the transaction'},
+ {k:'akaun',g:1,t:'Payment Check',r:'ACCOUNT',h:'Finance verifies the transaction'},
  {k:'artwork',g:3,t:'Designer Artwork',r:'DESIGNER',h:'Designer prepares the artwork'},
  {k:'semak_artwork',g:3,t:'Artwork Review',r:'SALES',h:'Sales & customer review the artwork'},
  {k:'pola',g:4,t:'Operation Arranging Files',r:'OPERATION',h:'Operation arranges files per jobsheet & submits to the factory'},
@@ -151,7 +151,7 @@ const ST=[
  {k:'delivery',g:6,t:'Delivery',r:'LOGISTICS',h:'Logistics delivers to the customer'},
  {k:'siap',g:7,t:'Completed',r:'ACCOUNT',h:'Job completed'}];
 const SI=Object.fromEntries(ST.map((s,i)=>[s.k,i]));
-const ROLES={SALES:'Sales',DESIGNER:'Designer',ACCOUNT:'Account',OPERATION:'Operation',LOGISTICS:'Logistics'};
+const ROLES={SALES:'Sales',DESIGNER:'Designer',ACCOUNT:'Finance',OPERATION:'Operation',LOGISTICS:'Logistics'};
 const MS=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 const ym=t=>{const d=new Date(t||0);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')};
 const ymL=k=>{const[y,m]=k.split('-');return MS[+m-1]+' '+y};
@@ -187,7 +187,7 @@ const prT=f=>{const d=fin['price_'+String(f||'BME').replace(/[^A-Za-z0-9]/g,'')]
 let pfF='BME';
 function pricePanel(){const P=prT(pfF),own=!!fin['price_'+pfF],n=(k,l,v)=>`<div><label>${l}</label><input type="number" step="any" inputmode="decimal" data-pr="${k}" value="${v??''}" placeholder="0"></div>`;
  const grp=(t,k,list)=>`<div class="w" style="margin-top:6px"><b style="font-size:13px">${t} (+RM / Pcs)</b></div>${list.map(o=>n(k+'|'+o,o,(P[k]||{})[o])).join('')}`;
- return `<section class="panel"><h3>Factory Pricing (Purchase Cost)</h3><p class="s">Price per pcs charged by each factory. Purchase Cost is calculated automatically at Submit To Operation. Only Account can see this.${own?'':' <b>'+esc(pfF)+' not saved yet, showing BME price.</b>'}</p>
+ return `<section class="panel"><h3>Factory Pricing (Purchase Cost)</h3><p class="s">Price per pcs charged by each factory. Purchase Cost is calculated automatically at Submit To Operation. Only Finance can see this.${own?'':' <b>'+esc(pfF)+' not saved yet, showing BME price.</b>'}</p>
  <div style="display:flex;gap:8px;margin-top:10px">${OPT.factory.map(f=>`<button class="${f===pfF?'pri':'ghost'}" data-a="pfPick" data-f="${esc(f)}">${esc(f)}</button>`).join('')}</div>
  <div class="g2" style="margin-top:10px">${n('base','Base Price Adult (RM / Pcs)',P.base)}${n('kids','Kids Discount (RM / Pcs)',P.kids)}<div class="w" style="margin-top:6px"><b style="font-size:13px">Extra Size (+RM / Pcs, 0 = Free)</b></div>${(()=>{const m=szMap(pfF);return BIG.map(z=>n('sz|'+z,z,m[z]??0)).join('')})()}
  ${grp('Sleeves','sleeve',OPT.sleeve)}${grp('Body','body',OPT.body)}${grp('Material','mat',OPT.mat)}${grp('Neck / Collar','collar',OPT.collar)}${grp('Neck Types','neck',OPT.neck)}
@@ -258,8 +258,8 @@ function renderMain(force){if(!force&&(view==='team'||view==='memo'||view==='das
 async function loadProf(ids){const need=ids.filter(i=>!(i in pn));if(!need.length||!user)return;need.forEach(i=>pn[i]='');try{const ps=await user.profiles(need);need.forEach(i=>pn[i]=(ps&&ps[i]&&ps[i].name)||'');if(view==='team')renderMain()}catch(e){}}
 function team(){const rq=Object.entries(reqs),mb=Object.entries(roles).filter(([i])=>i!==uid);loadProf(rq.map(x=>x[0]).concat(mb.map(x=>x[0])));
  const rs=v=>`<select aria-label="Role" style="width:150px">${Object.entries(ROLES).map(([k,l])=>`<option value="${k}"${k===v?' selected':''}>${l}</option>`).join('')}</select>`;
- const acct=i=>esc(pn[i]||'Account '+String(i).slice(0,6));
- return `<section class="panel"><h3>Your Name (Account / Owner)</h3><p class="s">The name shown in job history.</p><div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><input id="t_me" value="${esc(roles[uid]?.name||'')}" style="max-width:260px" placeholder="e.g. KHAIF"><button data-a="tMe">Save</button></div></section>
+ const acct=i=>esc(pn[i]||'Finance '+String(i).slice(0,6));
+ return `<section class="panel"><h3>Your Name (Finance / Owner)</h3><p class="s">The name shown in job history.</p><div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><input id="t_me" value="${esc(roles[uid]?.name||'')}" style="max-width:260px" placeholder="e.g. KHAIF"><button data-a="tMe">Save</button></div></section>
  <section class="panel"><h3>Access Requests (${rq.length})</h3><p class="s">Staff who open the app for the first time appear here. Check their email before approving.</p>
  ${rq.length?`<div class="scroll" style="margin-top:10px"><table><thead><tr><th>Email</th><th>App Name</th><th>Role</th><th></th></tr></thead><tbody>${rq.map(([i,r])=>`<tr><td>${acct(i)}</td><td><input value="${esc(r.name)}" style="width:160px" aria-label="Name"></td><td>${rs(r.role)}</td><td><button class="pri" data-a="tApprove" data-id="${esc(i)}">Approve</button> <button class="dang" data-a="tReject" data-id="${esc(i)}">Reject</button></td></tr>`).join('')}</tbody></table></div>`:'<p class="empty" style="padding:16px">No new requests.</p>'}</section>
  <section class="panel"><h3>Staff (${mb.length})</h3><p class="s">Change roles or remove staff who have left.</p>
@@ -282,7 +282,7 @@ function payCalc(p,m){const b=+p.basic||0,epf=p.epf==='YES'?b*(+p.epfPct||0)/100
 function payroll(mb,acct){const ms=[];const d=new Date();for(let k=-1;k<12;k++)ms.push(ym(new Date(d.getFullYear(),d.getMonth()-k,1)));
  const rows=mb.map(([i,r])=>{const p=payOf(i);return{i,r,p,c:payCalc(p,payM)}});const T=rows.reduce((a,x)=>({b:a.b+x.c.b,e:a.e+x.c.epf,a:a.a+x.c.adv,l:a.l+x.c.ld,n:a.n+x.c.net}),{b:0,e:0,a:0,l:0,n:0});
  const f=(i,k,l,v,t)=>`<div><label>${l}</label><input data-pay="${esc(i)}" data-k="${k}" type="${t||'text'}" ${t==='number'?'step="any" inputmode="decimal"':''} value="${esc(v??'')}"></div>`;
- return `<section class="panel"><h3>Payroll</h3><p class="s">Only Account can see this. Net Salary = Basic − EPF − Advance (this month) − Loan Deduction.</p>
+ return `<section class="panel"><h3>Payroll</h3><p class="s">Only Finance can see this. Net Salary = Basic − EPF − Advance (this month) − Loan Deduction.</p>
  <div class="tools" style="margin-top:10px"><select id="payM">${ms.map(m=>`<option value="${m}"${m===payM?' selected':''}>${ymL(m)}</option>`).join('')}</select></div>
  <div class="scroll"><table><thead><tr><th>App Name</th><th>Full Name</th><th>Role</th><th style="text-align:right">Basic</th><th style="text-align:right">EPF</th><th style="text-align:right">Advance</th><th style="text-align:right">Loan Deduction</th><th style="text-align:right">Net Salary</th><th>Bank</th></tr></thead><tbody>
  ${rows.map(x=>`<tr><td><b>${esc(x.r.name)}</b></td><td>${esc(x.p.fullName||'—')}</td><td>${esc(ROLES[x.r.role]||x.r.role)}</td><td style="text-align:right">${rm(x.c.b)}</td><td style="text-align:right">${rm(x.c.epf)}</td><td style="text-align:right">${rm(x.c.adv)}</td><td style="text-align:right">${rm(x.c.ld)}</td><td style="text-align:right"><b class="${x.c.net<0?'neg':''}">${rm(x.c.net)}</b></td><td>${esc([x.p.bank,x.p.acctNo].filter(Boolean).join(' · ')||'—')}</td></tr>`).join('')}
@@ -299,9 +299,9 @@ function payroll(mb,acct){const ms=[];const d=new Date();for(let k=-1;k<12;k++)m
  </details>`).join('')}</section>`}
 function paySet(i,v){fin['pay_'+i]=v;renderMain(true);if(db&&authed)db.doc('fin/pay_'+i).set(v).then(()=>toast('Saved')).catch(()=>toast('No access'))}
 function gate(){const box=$('#pickBox');
- if(myReq&&!reqEdit){box.innerHTML=`<h2 style="margin:0 0 6px;font-size:28px">Waiting For Approval</h2><p style="margin:0 0 14px">Your request as <b>${esc(ROLES[myReq.role]||myReq.role)}</b> (${esc(myReq.name)}) has been sent. The app opens automatically once Account approves.</p><button class="ghost" id="g_ed">Edit Request</button>`;
+ if(myReq&&!reqEdit){box.innerHTML=`<h2 style="margin:0 0 6px;font-size:28px">Waiting For Approval</h2><p style="margin:0 0 14px">Your request as <b>${esc(ROLES[myReq.role]||myReq.role)}</b> (${esc(myReq.name)}) has been sent. The app opens automatically once Finance approves.</p><button class="ghost" id="g_ed">Edit Request</button>`;
   $('#g_ed').onclick=()=>{reqEdit=true;gate()}}
- else{let r=myReq?.role||'';const draw=()=>{const n=$('#g_n')?.value??(myReq?.name||'');box.innerHTML=`<h2 style="margin:0 0 6px;font-size:28px">Join APEXFIT</h2><p style="margin:0;color:var(--mut)">Your account has no role yet. Choose your team and enter your nickname. Account will approve.</p>
+ else{let r=myReq?.role||'';const draw=()=>{const n=$('#g_n')?.value??(myReq?.name||'');box.innerHTML=`<h2 style="margin:0 0 6px;font-size:28px">Join APEXFIT</h2><p style="margin:0;color:var(--mut)">Your account has no role yet. Choose your team and enter your nickname. Finance will approve.</p>
   <div class="roles">${Object.entries(ROLES).map(([k,v])=>`<button aria-pressed="${k===r}" data-g="${k}">${v}</button>`).join('')}</div>
   <label for="g_n">Nickname</label><input id="g_n" value="${esc(n)}" placeholder="e.g. EJOE"><div style="margin-top:14px"><button class="pri" id="g_go">Send Request</button></div>`;
   box.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{r=b.dataset.g;draw()});
@@ -337,7 +337,7 @@ function memoView(myQ){const adm=isHod(),L=visMemos(),mem=Object.entries(roles||
 function subFin(){if(finSub||!db)return;finSub=true;db.collection('fin').onSnapshot(sn=>{const n={};sn.docs.forEach(d=>n[d.id]=d.data());fin=n;renderMain()},()=>{})}
 let reqSub=false;function subReq(){if(reqSub||!db)return;reqSub=true;db.collection('requests').onSnapshot(sn=>{const n={};sn.docs.forEach(d=>{const v=d.data()||{};n[d.id]={name:String(v.name||''),role:String(v.role||'')}});reqs=n;const c=$('#nReq');c.textContent=sn.size;c.hidden=!sn.size;renderMain()},()=>{})}
 function applyMe(){if(!authed)return;const mine=roles[uid];
- if(isOwn)me={role:preview||'ACCOUNT',name:preview&&pvName?pvName:(mine&&mine.name)||'ACCOUNT'};else if(mine&&(ROLES[mine.role]||mine.role==='ADMIN'))me={role:mine.role==='ADMIN'?'ACCOUNT':mine.role,name:String(mine.name||'')};else me=null;
+ if(isOwn)me={role:preview||'ACCOUNT',name:preview&&pvName?pvName:(mine&&mine.name)||'FINANCE'};else if(mine&&(ROLES[mine.role]||mine.role==='ADMIN'))me={role:mine.role==='ADMIN'?'ACCOUNT':mine.role,name:String(mine.name||'')};else me=null;
  $('#swRole').hidden=!isOwn;$('#swRole').textContent='View As…';$('#tabTeam').hidden=!realAdmin()||me&&me.role!=='ACCOUNT';$('[data-v="memo"]').hidden=!isHod();$('#tabExp').hidden=!(me&&me.role==='ACCOUNT'&&realAdmin());
  if(me){$('#pk').classList.remove('on');subMemo();if(realAdmin())subReq();if(realAdmin()||me.role==='ACCOUNT')subFin()}else if(rolesLoaded||isOwn)gate();
  renderMain();if(openId&&!dirty&&me)renderDrawer()}
@@ -381,7 +381,7 @@ function salesChart(name){const d=new Date();const ks=[];for(let k=5;k>=0;k--)ks
 const kpiT=n=>+((kpi||{})[String(n||'').trim().toUpperCase()])||0;
 const kpiA=(n,m)=>Object.values(jobs).filter(j=>sameS(j,n)&&gOf(j)>=1&&ym(j.submittedAt||j.createdAt)===m).reduce((a,j)=>a+sAmt(j),0);
 function kpiPanel(n,m){m=m||ym(Date.now());const T=kpiT(n),A=kpiA(n,m),cur=m===ym(Date.now());
- if(!T)return `<section class="panel"><h3>KPI ${esc(ymL(m))}: ${esc(n)}</h3><p class="s">No sales target set yet. Account sets each Sales target in the Team tab.</p><div class="hero">${rm(A)} <span style="font-size:18px;font-weight:600;color:var(--mut)">Sales This Month</span></div></section>`;
+ if(!T)return `<section class="panel"><h3>KPI ${esc(ymL(m))}: ${esc(n)}</h3><p class="s">No sales target set yet. Finance sets each Sales target in the Team tab.</p><div class="hero">${rm(A)} <span style="font-size:18px;font-weight:600;color:var(--mut)">Sales This Month</span></div></section>`;
  const pct=A/T*100,rem=Math.max(0,T-A),d=new Date(),last=new Date(d.getFullYear(),d.getMonth()+1,0).getDate(),dl=cur?last-d.getDate()+1:0;
  return `<section class="panel kpi"><h3>KPI ${esc(ymL(m))}: ${esc(n)}</h3><p class="s">Monthly sales target. Sales counted from Submit Job onwards, by submit date.</p>
  <div class="hero">${pct.toFixed(1)}% <span style="font-size:18px;font-weight:600;color:var(--mut)">Achieved</span></div>
@@ -422,7 +422,7 @@ function dash(all){const r=me&&me.role,mn=String(me&&me.name||'').toUpperCase(),
  if(r==='LOGISTICS'){const c=st=>J.filter(j=>j.stage===st);const dn=J.filter(j=>j.stage==='siap'&&inM(j.updatedAt));
   return monSel()+`<section class="panel"><h3>Logistics</h3><p class="s">Current jobs · completed in ${esc(lbl)}</p><div class="sum" style="margin-top:10px">${tile(c('produksi').length,'Waiting Printing Process')}${tile(c('delivery').length,'To Deliver')}${tile(dn.length,'Delivered')}${tile(c('delivery').reduce((a,j)=>a+pcs(j),0),'Pcs To Deliver')}</div></section>`}
  return salesDash(all)}
-/* ---------- profit & loss (Account) ---------- */
+/* ---------- profit & loss (Finance) ---------- */
 const EXPCAT=['SALARY','RENT','UTILITIES','DELIVERY / POSTAGE','MARKETING / ADS','SUPPLIES','TRANSPORT / PETROL','MAINTENANCE','OTHERS'];
 const exps=()=>Object.entries(fin).filter(([k])=>k.startsWith('exp_')).map(([k,v])=>({id:k,...v})).sort((a,b)=>String(b.d).localeCompare(String(a.d)));
 const pendC=j=>gOf(j)>=4&&gOf(j)<=7&&!(fin[j.id]&&fin[j.id].inv);
@@ -431,7 +431,7 @@ const pCost=j=>{const f=fin[j.id];if(f&&f.p!=null)return +f.p||0;if(j.purchase)r
 function pnlM(k){const l=Object.values(jobs).filter(j=>gOf(j)>=1&&ym(j.submittedAt||j.createdAt)===k);const s=l.reduce((a,j)=>a+sAmt(j),0),c=l.reduce((a,j)=>a+pCost(j),0),e=exps().filter(x=>String(x.d).slice(0,7)===k).reduce((a,x)=>a+(+x.amt||0),0);return{k,s,c,e,p:s-c-e}}
 function expPanel(){const lbl=dMon?ymL(dMon):'All Months';const ex=exps().filter(x=>!dMon||String(x.d).slice(0,7)===dMon);
  const byC={};ex.forEach(x=>byC[x.cat]=(byC[x.cat]||0)+(+x.amt||0));
- return monSel()+`<section class="panel"><h3>Daily Expenses · ${esc(lbl)}</h3><p class="s">Only Account can see and add expenses.</p>
+ return monSel()+`<section class="panel"><h3>Daily Expenses · ${esc(lbl)}</h3><p class="s">Only Finance can see and add expenses.</p>
  <div class="g2" style="margin-top:10px">${fld('ex_d','Date',new Date(Date.now()+288e5).toISOString().slice(0,10),'date')}<div><label for="ex_c">Category</label>${sel('ex_c',EXPCAT,'')}</div>${fld('ex_t','Description','')}${fld('ex_a','Amount (RM)','','number')}<div class="w"><button class="pri" data-a="expAdd">Add Expense</button></div></div>
  ${ex.length?`<div class="scroll" style="margin-top:12px"><table><thead><tr><th>Date</th><th>Category</th><th>Description</th><th style="text-align:right">Amount</th><th></th></tr></thead><tbody>${ex.map(x=>`<tr><td>${esc(fmtD(x.d))}</td><td>${esc(x.cat)}</td><td>${esc(x.desc)}</td><td style="text-align:right">${rm(x.amt)}</td><td><button class="dang" data-a="expDel" data-id="${esc(x.id)}">Delete</button></td></tr>`).join('')}<tr class="grp"><td colspan="3"><b>Total</b></td><td style="text-align:right"><b>${rm(ex.reduce((a,x)=>a+(+x.amt||0),0))}</b></td><td></td></tr></tbody></table></div>`:'<p class="empty" style="padding:14px">No expenses yet.</p>'}</section>${ex.length?`<section class="panel"><h3>Expenses By Category · ${esc(lbl)}</h3><div class="sum" style="margin-top:10px">${Object.entries(byC).sort((a,b)=>b[1]-a[1]).map(([c,v])=>tile(rm(v),esc(c))).join('')}</div></section>`:''}`}
 function pnl(){const d=new Date(),ks=[];for(let k=5;k>=0;k--)ks.push(ym(new Date(d.getFullYear(),d.getMonth()-k,1)));
@@ -495,7 +495,7 @@ function jsForm(j){const s=j.js||{};const sz=s.sizes||{};const L=legacyList(s);r
  <div><label for="j_collar">Neck / Collar</label>${sel('j_collar',OPT.collar,s.collar)}</div><div><label for="j_col">Colour Code</label>${sel('j_col',['BLACK','WHITE','OTHERS'],s.color)}</div>
  <div><label for="j_io">Insert / Outsert</label>${sel('j_io',OPT.io,s.io)}</div>
  <h5 class="w">Delivery</h5>
- <div><label for="j_del">Delivery Method *</label>${sel('j_del',OPT.deliv,s.delivery||'BUS (KB)')}</div>${fld('j_need','Date Of Delivery *',s.dateNeeded||j.dueDate,'date')}${isAcc()?fld('j_sdate','Submit Date (Account Only)',isoD(j.submittedAt||Date.now()),'date'):`<div><label>Submit Date</label><input disabled value="${new Date(j.submittedAt||Date.now()).toLocaleDateString('en-GB')}" title="Set automatically when the jobsheet is created. Only Account can change it."></div>`}
+ <div><label for="j_del">Delivery Method *</label>${sel('j_del',OPT.deliv,s.delivery||'BUS (KB)')}</div>${fld('j_need','Date Of Delivery *',s.dateNeeded||j.dueDate,'date')}${isAcc()?fld('j_sdate','Submit Date (Finance Only)',isoD(j.submittedAt||Date.now()),'date'):`<div><label>Submit Date</label><input disabled value="${new Date(j.submittedAt||Date.now()).toLocaleDateString('en-GB')}" title="Set automatically when the jobsheet is created. Only Finance can change it."></div>`}
  <h5 class="w">Detail Of Delivery</h5>
  ${fld('j_cust','Name *',s.customerName||j.customer)}${fld('j_tel','Phone No. *',s.phone||j.phone,'tel')}
  ${fld('j_addr','Address',s.address,'area',1)}
@@ -671,8 +671,8 @@ function actionPanel(j){const s=ST[SI[j.stage]];if(!can(s.r))return `<div class=
  switch(j.stage){
  case 'mockup':return box(`Send Mockup Draft v${n+1}`,`${desBox(j)}${n?`<p style="margin:0 0 8px">Revision requested: <b>${esc(j.mockups[n-1].fix||'')}</b></p>`:''}<label for="a_link">Mockup Draft Link (Drive / Picture) (If Any)</label><input id="a_link" type="url" placeholder="https://"><label for="a_note" style="margin-top:8px">Note</label><input id="a_note">`,`<button class="pri" data-a="sendMock">Send Draft To Sales</button>`);
  case 'semak_mockup':return box(`Review Draft v${n} With Customer`,`<p style="margin:0 0 8px">Draft: ${lnk(j.mockups[n-1]?.link,'Open Mockup v'+n)}</p><label for="a_fix">Customer Revision Request (If Any)</label><textarea id="a_fix" placeholder="e.g. add sponsor logo on right sleeve"></textarea>`,`<button class="pri" data-a="mockOk">Customer Approved: Final Mockup</button><button class="dang" data-a="mockFix">Send Revision To Designer</button>`);
- case 'jobsheet':return box('Submit Job','Fill in the jobsheet, then submit to Account for payment check.',`<button class="pri" data-a="editJs">Fill / Edit Jobsheet</button>`);
- case 'akaun':return box('Verify Payment',`<div class="kv"><div><span>Total Sales</span>${rm(sAmt(j))}</div><div><span>Types Of Payment</span>${esc(j.js?.payType||'—')}</div><div><span>Received</span>${rm(paid(j))}</div><div><span>Reference</span>${esc(j.js?.payRef||'—')}</div></div><label for="a_note" style="margin-top:10px">Account Note</label><input id="a_note">`,`<button class="pri" data-a="payOk">Approve: Payment Received</button><button class="dang" data-a="payNo">Reject, Return To Sales</button>`);
+ case 'jobsheet':return box('Submit Job','Fill in the jobsheet, then submit to Finance for payment check.',`<button class="pri" data-a="editJs">Fill / Edit Jobsheet</button>`);
+ case 'akaun':return box('Verify Payment',`<div class="kv"><div><span>Total Sales</span>${rm(sAmt(j))}</div><div><span>Types Of Payment</span>${esc(j.js?.payType||'—')}</div><div><span>Received</span>${rm(paid(j))}</div><div><span>Reference</span>${esc(j.js?.payRef||'—')}</div></div><label for="a_note" style="margin-top:10px">Finance Note</label><input id="a_note">`,`<button class="pri" data-a="payOk">Approve: Payment Received</button><button class="dang" data-a="payNo">Reject, Return To Sales</button>`);
  case 'artwork':return box('Send Artwork',`${desBox(j)}${j.artwork?.fix?`<p style="margin:0 0 8px">Revision: <b>${esc(j.artwork.fix)}</b></p>`:''}<label for="a_link">Artwork Link *</label><input id="a_link" type="url" placeholder="https://" value="${esc(j.artwork?.link)}"><div style="margin-top:8px">${upl('a_img','Artwork Picture (Optional, For Jobsheet)',j.artwork?.img)}</div>`,`<button class="pri" data-a="sendArt">Send For Review</button>`);
  case 'semak_artwork':return box('Review Artwork (Sales & Customer)',`<p style="margin:0 0 8px">${lnk(j.artwork?.link,'Open Artwork')}</p><label for="a_fix">Revision (If Any)</label><textarea id="a_fix"></textarea>`,`<button class="pri" data-a="artOk">Approve: Submit To Operation</button><button class="dang" data-a="artFix">Request Revision</button>`);
  case 'pola':return box('Arrange Files & Submit To Factory',`<div class="g2"><div><label for="a_by">Pola By *</label>${sel('a_by',OPT.polaBy,j.pola?.by||(OPT.polaBy.includes((me.name||'').toUpperCase())?me.name.toUpperCase():''))}</div><div><label for="a_fac">Factory / Print Team *</label>${sel('a_fac',OPT.factory,j.pola?.factory)}</div>${fld('a_ddel','Date Of Delivery *',j.js?.dateNeeded||j.dueDate,'date')}${fld('a_dsp','Date Send To Print *',j.pola?.dateSend||today(),'date')}${fld('a_file','Pola File Link (Per Jobsheet)',j.pola?.file,'url',1)}</div>`,`<button class="pri" data-a="toFac">Send To Print</button><button data-a="sheet">View Jobsheet</button>`);
@@ -681,12 +681,12 @@ function actionPanel(j){const s=ST[SI[j.stage]];if(!can(s.r))return `<div class=
  default:return `<div class="act"><h4>Job Completed</h4>This job is completed.</div>`}}
 function renderDrawer(){const j=jobs[openId];const dr=$('#dr');dirty=false;
  if(mode==='new'){dr.innerHTML=`<div class="dh"><div><small>Mockup Request Form</small><h2>New Mockup</h2></div><button data-a="close">Close</button></div><div class="sec">${mockupForm()}<div class="btns" style="margin-top:14px;display:flex;gap:8px"><button class="pri" data-a="create">Send To Designer</button></div></div>`;return}
- if(mode==='newjs'){dr.innerHTML=`<div class="dh"><div><small>New Jobsheet (Repeat Order / Without Mockup Process)</small><h2>Submit Job</h2></div><button data-a="close">Close</button></div><div class="sec">${jsForm({})}<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:14px"><button data-a="jsPrev">Generate Jobsheet</button><button data-a="invForm">Generate Invoice</button><button class="pri" data-a="createJs">Submit Job To Account</button></div></div>`;calcJs();hydr();return}
+ if(mode==='newjs'){dr.innerHTML=`<div class="dh"><div><small>New Jobsheet (Repeat Order / Without Mockup Process)</small><h2>Submit Job</h2></div><button data-a="close">Close</button></div><div class="sec">${jsForm({})}<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:14px"><button data-a="jsPrev">Generate Jobsheet</button><button data-a="invForm">Generate Invoice</button><button class="pri" data-a="createJs">Submit Job To Finance</button></div></div>`;calcJs();hydr();return}
  if(!j){closeDr();return}
  const i=SI[j.stage],s=ST[i],js=j.js||{},b=sAmt(j)-paid(j);
  let h=`<div class="dh"><div><small>${esc(j.code)} · ${esc(j.salesName)}</small><h2>${esc(j.jobName)}</h2><small>${esc(s.t)} · due ${fmtD(j.dueDate)}</small></div><button data-a="close">Close</button></div>
  <div class="steps" title="${esc(s.t)}">${ST.map((x,k)=>`<i class="${k<i?'d':k===i?'c':''}" title="${esc(x.t)}"></i>`).join('')}</div>`;
- h+=mode==='js'?`<div class="sec"><h4>Submit Job (Jobsheet)</h4>${jsForm(j)}<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:14px"><button data-a="saveJs">Save Draft</button><button data-a="jsPrev">Generate Jobsheet</button><button data-a="invForm">Generate Invoice</button>${j.stage==='jobsheet'?'<button class="pri" data-a="submitJs">Submit Job To Account</button>':'<button class="pri" data-a="saveJsLater">Save Changes</button>'}<button class="ghost" data-a="cancel">Cancel</button></div></div>`:actionPanel(j);
+ h+=mode==='js'?`<div class="sec"><h4>Submit Job (Jobsheet)</h4>${jsForm(j)}<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:14px"><button data-a="saveJs">Save Draft</button><button data-a="jsPrev">Generate Jobsheet</button><button data-a="invForm">Generate Invoice</button>${j.stage==='jobsheet'?'<button class="pri" data-a="submitJs">Submit Job To Finance</button>':'<button class="pri" data-a="saveJsLater">Save Changes</button>'}<button class="ghost" data-a="cancel">Cancel</button></div></div>`:actionPanel(j);
  if(mode==='mk')h+=`<div class="sec"><h4>Edit Mockup Details</h4>${mockupForm(j)}<div style="display:flex;gap:8px;margin-top:14px"><button class="pri" data-a="saveMk">Save</button><button class="ghost" data-a="cancel">Cancel</button></div></div>`;
  else h+=`<div class="sec"><h4>Mockup Request ${can('SALES')&&i<6?'<button class="ghost" data-a="editMk" style="min-height:32px;margin-left:8px;font-size:14px">Edit</button>':''}</h4><div class="kv">
  <div><span>Customer</span>${esc(j.customer||js.customerName||'—')}</div><div><span>Phone No.</span>${esc(js.phone||j.phone||'—')}</div><div><span>Niche</span>${esc(j.niche||'—')} ${esc(j.detailNiche||'')}</div>
@@ -705,7 +705,7 @@ function renderDrawer(){const j=jobs[openId];const dr=$('#dr');dirty=false;
  ${j.js?(()=>{const c=autoCost(j);return `<p class="w" style="margin:0;font-size:13px;color:var(--mut)"><b>Auto (${esc(c.f)}):</b> ${rm(c.total)} · ${rm(c.unit)}/pcs base${c.add?' (incl. add-on '+rm(c.add)+')':''} · ${esc(c.lines.join(', '))}${fin[j.id]&&fin[j.id].p!=null?' · <b>Edited manually</b>':''}</p>`})():''}</div>`:''}</div>`;
  if(j.artwork?.link||j.pola?.by||j.ship)h+=`<div class="sec"><h4>Artwork, Operation & Logistics</h4><div class="kv"><div><span>Artwork</span>${lnk(j.artwork?.link,'Open')}</div><div><span>Pola By</span>${esc(j.pola?.by||'—')}</div><div><span>Factory</span>${esc(j.pola?.factory||'—')}</div><div><span>Pola File</span>${lnk(j.pola?.file,'Open')}</div><div><span>Delivery Method</span>${esc(j.ship?.method||'—')}</div><div><span>Tracking</span>${esc(j.ship?.track||'—')}</div></div></div>`;
  h+=`<div class="sec"><h4>History</h4><ul class="hist">${(j.history||[]).slice().reverse().map(x=>`<li>${esc(x.msg)} <span>· ${esc(x.who)} (${esc(ROLES[x.role]||x.role)}) · ${esc(x.t)}</span></li>`).join('')}</ul>
- ${me.role==='ACCOUNT'?`<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px"><select id="ad_st" style="max-width:240px">${ST.map(x=>`<option value="${x.k}"${x.k===j.stage?' selected':''}>${esc(x.t)}</option>`).join('')}</select><button data-a="setSt">Account: Change Status</button><button class="dang" data-a="del">Delete Job</button></div>`:''}</div>`;
+ ${me.role==='ACCOUNT'?`<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px"><select id="ad_st" style="max-width:240px">${ST.map(x=>`<option value="${x.k}"${x.k===j.stage?' selected':''}>${esc(x.t)}</option>`).join('')}</select><button data-a="setSt">Finance: Change Status</button><button class="dang" data-a="del">Delete Job</button></div>`:''}</div>`;
  dr.innerHTML=h;if(mode==='js')calcJs();hydr()}
 function openDr(id){openId=id;mode=null;$('#ov').classList.add('on');renderDrawer();$('#dr').scrollTop=0}
 function closeDr(){$('#ov').classList.remove('on');openId=null;mode=null}
@@ -732,11 +732,11 @@ const A={
  editJs(){mode='js';renderDrawer();const f=$('#dr .sec');f&&f.scrollIntoView()},
  saveJs(){const s=readJs(false);act(openId,j=>{j.js=s;syncPay(j);sdSet(j)},'Jobsheet draft saved');mode='js';renderDrawer()},
  saveJsLater(){const s=readJs(true);if(s)act(openId,j=>{j.jobName=s.jobName||j.jobName;const ok=(j.payments||[]).find(p=>p.src==='js')?.ok;j.js=s;syncPay(j);sdSet(j);if(ok&&j.payments[0])j.payments[0].ok=true},'Jobsheet updated')},
- async submitJs(){const s=readJs(true);if(!s)return;const id=openId;const iv=jobs[id]&&!jobs[id].invNo?await reserveInv(id):null;delete draftInv[id];act(id,j=>{j.js=s;j.jobName=s.jobName||j.jobName;j.jsBy=me.name;if(!j.invNo&&iv){j.invNo=iv.no;j.invAt=iv.at}syncPay(j);j.dueDate=s.dateNeeded||j.dueDate;sdSet(j)},'Job submitted to Account','akaun')},
+ async submitJs(){const s=readJs(true);if(!s)return;const id=openId;const iv=jobs[id]&&!jobs[id].invNo?await reserveInv(id):null;delete draftInv[id];act(id,j=>{j.js=s;j.jobName=s.jobName||j.jobName;j.jsBy=me.name;if(!j.invNo&&iv){j.invNo=iv.no;j.invAt=iv.at}syncPay(j);j.dueDate=s.dateNeeded||j.dueDate;sdSet(j)},'Job submitted to Finance','akaun')},
  async createJs(){const s=readJs(true);if(!s)return;const id=pendId||mkId();const iv=await reserveInv(id);delete draftInv[id];pendId='';const d=new Date();
   const j={id,code:'AF'+String(d.getFullYear()).slice(2)+String(d.getMonth()+1).padStart(2,'0')+'-'+id.slice(-4).toUpperCase(),jobName:s.jobName,salesName:me.name,jsBy:me.name,dueDate:s.dateNeeded,customer:s.customerName,phone:s.phone,neck:s.neck,sleeve:s.sleeve,cutting:s.body,
-   stage:'akaun',js:s,invNo:iv.no,invAt:iv.at,mockups:[],payments:[],createdAt:Date.now(),submittedAt:Date.now(),updatedAt:Date.now(),history:[{t:nowStr(),who:me.name,role:me.role,msg:'Job submitted directly to Account (new jobsheet)'}]};
-  sdSet(j);syncPay(j);put(j);openId=id;mode=null;renderDrawer();toast('Job submitted to Account')},
+   stage:'akaun',js:s,invNo:iv.no,invAt:iv.at,mockups:[],payments:[],createdAt:Date.now(),submittedAt:Date.now(),updatedAt:Date.now(),history:[{t:nowStr(),who:me.name,role:me.role,msg:'Job submitted directly to Finance (new jobsheet)'}]};
+  sdSet(j);syncPay(j);put(j);openId=id;mode=null;renderDrawer();toast('Job submitted to Finance')},
  sheet:openSheet,
  async inv(){let j=jobs[openId];if(!j)return;if(!j.invNo){const iv=await reserveInv(j.id);delete draftInv[j.id];j=JSON.parse(JSON.stringify(jobs[j.id]));j.invNo=iv.no;j.invAt=iv.at;put(j)}openInv(j)},
  jsPrev(){const s=readJs(false);const base=mode==='newjs'?{code:mkCode(pendId||(pendId=mkId())),salesName:me.name,payments:[]}:JSON.parse(JSON.stringify(jobs[openId]));
@@ -744,9 +744,9 @@ const A={
  async invForm(){const s=readJs(false);const base=mode==='newjs'?{code:mkCode(pendId||(pendId=mkId())),salesName:me.name,payments:[]}:JSON.parse(JSON.stringify(jobs[openId]));
   const j={...base,jobName:s.jobName||base.jobName,js:s};if(!j.invNo){const iv=await reserveInv(mode==='newjs'?pendId:openId);j.invNo=iv.no;j.invAt=iv.at}syncPay(j);openInv(j)},
  coSave(){const o={name:val('co_name').toUpperCase(),addr:val('co_addr'),tel:val('co_tel'),bank:val('co_bank'),terms:val('co_terms').toUpperCase(),x1:val('co_x1'),x2:val('co_x2'),x3:val('co_x3'),x4:val('co_x4'),logo:val('co_logo'),qr:val('co_qr'),invTpl:val('co_tpl')||'CLASSIC',iconStyle:val('co_ico')||'A'};
-  db.doc('config/company').set(o).then(()=>toast('Company details saved')).catch(()=>toast('Save failed. Only Account (Editor) can change this.'))},
+  db.doc('config/company').set(o).then(()=>toast('Company details saved')).catch(()=>toast('Save failed. Only Finance (Editor) can change this.'))},
  kpiSave(){const t={};document.querySelectorAll('[data-kpi]').forEach(i=>{const v=+i.value;if(v>0)t[i.dataset.kpi]=v});if(!db){kpi=t;renderMain();return toast('Saved in this browser only')}
-  db.doc('config/kpi').set({targets:t}).then(()=>{kpi=t;toast('KPI targets saved')}).catch(()=>toast('Save failed. Only Account can change this.'))},
+  db.doc('config/kpi').set({targets:t}).then(()=>{kpi=t;toast('KPI targets saved')}).catch(()=>toast('Save failed. Only Finance can change this.'))},
  addRow(){$('#lrows').insertAdjacentHTML('beforeend',rowH());const r=$('#lrows').lastElementChild.querySelector('.ln');r&&r.focus();calcJs()},
  delRow(b){b.closest('tr').remove();dirty=true;syncSz();calcJs()},
  genRows(){const have={};document.querySelectorAll('#lrows .lsz').forEach(x=>have[x.value]=(have[x.value]||0)+1);let h='';
@@ -754,8 +754,8 @@ const A={
   if(!h){let t=0;document.querySelectorAll('[data-sz]').forEach(i=>t+=+i.value||0);return toast(t?'List already has rows for every size. Nothing to add.':'Fill in Size & Quantity first')}$('#lrows').insertAdjacentHTML('beforeend',h);sortRows();calcJs()},
  pasteRows(){const t=$('#j_paste').value;const L=t.split('\n').filter(x=>x.trim()).map(parseLine);if(!L.length)return toast('Nothing to add');
   $('#lrows').insertAdjacentHTML('beforeend',L.map(rowH).join(''));$('#j_paste').value='';sortRows();syncSz();calcJs();toast(L.length+' rows added')},
- payOk(){act(openId,j=>{(j.payments||[]).forEach(p=>p.ok=true);j.acc={by:me.name,at:nowStr(),note:val('a_note')}},'Account approved payment'+(val('a_note')?': '+val('a_note'):''),'artwork')},
- payNo(){const n=val('a_note');if(!n)return toast('Write the rejection reason in the note');act(openId,null,'Account rejected: '+n,'jobsheet')},
+ payOk(){act(openId,j=>{(j.payments||[]).forEach(p=>p.ok=true);j.acc={by:me.name,at:nowStr(),note:val('a_note')}},'Finance approved payment'+(val('a_note')?': '+val('a_note'):''),'artwork')},
+ payNo(){const n=val('a_note');if(!n)return toast('Write the rejection reason in the note');act(openId,null,'Finance rejected: '+n,'jobsheet')},
  sendArt(){const l=val('a_link');if(!/^https:\/\//i.test(l))return toast('Enter an artwork link starting with https://');act(openId,j=>{cuSave(j);if(val('a_cimg'))j.collarImg=val('a_cimg');if(val('a_des'))j.designer=val('a_des');if(val('a_dst'))j.dStat=val('a_dst');j.artBy=j.designer||me.name;j.artAt=Date.now();j.artwork={link:l,img:val('a_img')}},'Artwork sent for review','semak_artwork')},
  artFix(){const f=val('a_fix');if(!f)return toast('Write the revision');act(openId,j=>{j.artwork.fix=f},'Artwork revision: '+f,'artwork')},
  artOk(){act(openId,j=>{j.artwork.fix='';j.artwork.ok=nowStr()},'Artwork approved. Submitted to Operation','pola')},
@@ -779,13 +779,13 @@ const A={
   if(db&&authed)db.doc('fin/'+id).set(d).then(()=>{act(id,j=>{delete j.purchase},'Purchase cost updated')}).catch(()=>toast('No access to save cost. This account needs Editor access.'));
   else act(id,j=>{j.purchase=v},'Purchase cost updated')},
  tApprove(b){const id=b.dataset.id,tr=b.closest('tr'),r=tr.querySelector('select').value,n=tr.querySelector('input').value.trim().toUpperCase();if(!ROLES[r]||!n)return toast('Choose a role and enter a name');
-  const m={...roles,[id]:{name:n,role:r}};db.doc('config/roles').set({members:m}).then(()=>db.doc('requests/'+id).delete()).then(()=>toast(n+' approved as '+ROLES[r])).catch(()=>toast('Save failed. Only Account (Editor) can approve.'))},
+  const m={...roles,[id]:{name:n,role:r}};db.doc('config/roles').set({members:m}).then(()=>db.doc('requests/'+id).delete()).then(()=>toast(n+' approved as '+ROLES[r])).catch(()=>toast('Save failed. Only Finance (Editor) can approve.'))},
  tReject(b){db.doc('requests/'+b.dataset.id).delete().then(()=>toast('Request rejected')).catch(()=>toast('Failed'))},
  tSave(b){const id=b.dataset.id,tr=b.closest('tr'),r=tr.querySelector('select').value,hod=tr.querySelector('.hodSel').value==='YES',n=tr.querySelector('input').value.trim().toUpperCase();if(!ROLES[r]||!n)return toast('Choose a role and enter a name');
   db.doc('config/roles').set({members:{...roles,[id]:{name:n,role:r,...(hod?{hod:true}:{})}}}).then(()=>toast('Saved')).catch(()=>toast('Save failed'))},
  tRemove(b){if(!b.dataset.c){b.dataset.c=1;b.textContent='Press Again To Remove';return}const m={...roles};delete m[b.dataset.id];db.doc('config/roles').set({members:m}).then(()=>toast('Staff removed')).catch(()=>toast('Failed'))},
  tMe(){const n=val('t_me').toUpperCase();if(!n)return toast('Enter a name');db.doc('config/roles').set({members:{...roles,[uid]:{name:n,role:'ACCOUNT'}}}).then(()=>toast('Name saved')).catch(()=>toast('Failed'))},
- setSt(){const k=val('ad_st');act(openId,null,'Account changed status to '+ST[SI[k]].t,k)},
+ setSt(){const k=val('ad_st');act(openId,null,'Finance changed status to '+ST[SI[k]].t,k)},
  del(){const b=$('[data-a=del]');if(!b.dataset.c){b.dataset.c=1;b.textContent='Press Again To Delete';return}const id=openId;delete jobs[id];closeDr();renderMain();if(db)db.doc('jobs/'+id).delete().catch(()=>toast('Delete failed'));toast('Job deleted')}
 };
 
@@ -803,7 +803,7 @@ $('#dlBtn').onclick=dlSheet;$('#pdfBtn').onclick=dlPdf;$('#svX').onclick=()=>$('
 $('#swRole').onclick=()=>pickRole();document.addEventListener('change',e=>{const t=e.target;if(!t.classList||!t.classList.contains('mmTo')||!t.checked)return;document.querySelectorAll('.mmTo').forEach(x=>{if(x!==t&&(t.value==='ALL'||x.value==='ALL'))x.checked=false})});document.addEventListener('toggle',e=>{const d=e.target;if(d&&d.dataset&&d.dataset.pd){d.open?payOpen.add(d.dataset.pd):payOpen.delete(d.dataset.pd)}},true);$('#bell').onclick=()=>{view='memo';renderMain()};
 
 function pickRole(){if(authed&&!isOwn){if(!me)gate();return}
- if(authed&&isOwn){const box=$('#pickBox');box.innerHTML=`<h2 style="margin:0 0 4px;font-size:28px">View As</h2><p style="margin:0;color:var(--mut)">You are Account (owner). Choose a role to see the app as that staff.</p><div class="roles">${Object.entries(ROLES).map(([k,v])=>`<button aria-pressed="${k===(preview||'ACCOUNT')}" data-pv="${k}">${v}</button>`).join('')}</div><div id="pvS"></div>`;
+ if(authed&&isOwn){const box=$('#pickBox');box.innerHTML=`<h2 style="margin:0 0 4px;font-size:28px">View As</h2><p style="margin:0;color:var(--mut)">You are Finance (owner). Choose a role to see the app as that staff.</p><div class="roles">${Object.entries(ROLES).map(([k,v])=>`<button aria-pressed="${k===(preview||'ACCOUNT')}" data-pv="${k}">${v}</button>`).join('')}</div><div id="pvS"></div>`;
   const draw=r=>{const ns=pvNames(r);box.querySelectorAll('[data-pv]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.pv===r));
    $('#pvS').innerHTML=`<p style="margin:14px 0 0;color:var(--mut)">Choose which ${esc(ROLES[r])} staff to view as:</p><div class="roles"><button aria-pressed="${preview===r&&!pvName}" data-pn="">ANY ${esc(ROLES[r]).toUpperCase()}</button>${ns.map(n=>`<button aria-pressed="${preview===r&&n===pvName}" data-pn="${esc(n)}">${esc(n)}</button>`).join('')}</div>`;
    $('#pvS').querySelectorAll('[data-pn]').forEach(b=>b.onclick=()=>{preview=r==='ACCOUNT'&&!b.dataset.pn?'':r;pvName=b.dataset.pn;$('#pk').classList.remove('on');applyMe()})};
