@@ -67,7 +67,7 @@ tbody tr{cursor:pointer}tbody tr:hover{background:var(--soft)}.neg{color:var(--r
 .sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:16px}.sum div{background:var(--soft);border-radius:12px;padding:12px}.sum b{display:block;font-size:22px}.sum span{font-size:13px;color:var(--mut)}
 .cols{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;align-items:end;height:200px;margin-top:10px;border-bottom:1px solid var(--ln)}
 .col{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;font-size:13px}.col i{display:block;width:min(44px,70%);background:var(--em);border-radius:4px 4px 0 0;min-height:2px}.col i.now{background:var(--emd)}
-.col .v{font-weight:700;margin-bottom:4px;font-size:12px;white-space:nowrap}.stk{display:flex;flex-direction:column;gap:2px;width:min(44px,70%);min-height:2px}.stk i{display:block;min-height:3px}.stk i:first-child{border-radius:4px 4px 0 0}.py,.stk i.py{background:var(--em)}.bl,.stk i.bl{background:light-dark(#0b0b0b,#8f8f89)}.stk i{border-radius:0;width:100%}.lgs{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}.lgd{display:flex;gap:16px;font-size:13px;margin-top:8px;color:var(--mut)}.sbk{display:flex;flex-wrap:wrap;gap:8px 28px;margin:6px 0 4px;font-size:14px}.sbk span{display:block;color:var(--mut);font-size:13px}.sbk b{font-size:18px}.xl{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;font-size:13px;text-align:center;color:var(--mut);margin-top:6px}.xl b{display:block;color:var(--ink);font-weight:600}
+.col .v{font-weight:700;margin-bottom:4px;font-size:12px;white-space:nowrap}.stk{display:flex;flex-direction:column;gap:2px;width:min(44px,70%);min-height:2px}.stk i{display:block;min-height:3px}.stk i:first-child{border-radius:4px 4px 0 0}.py,.stk i.py,.col i.py{background:var(--em)}.bl,.stk i.bl,.col i.bl{background:light-dark(#0b0b0b,#8f8f89)}.stk i{border-radius:0;width:100%}.lgs{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}.lgd{display:flex;gap:16px;font-size:13px;margin-top:8px;color:var(--mut)}.sbk{display:flex;flex-wrap:wrap;gap:8px 28px;margin:6px 0 4px;font-size:14px}.sbk span{display:block;color:var(--mut);font-size:13px}.sbk b{font-size:18px}.xl{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;font-size:13px;text-align:center;color:var(--mut);margin-top:6px}.xl b{display:block;color:var(--ink);font-weight:600}
 .panel{border:1px solid var(--ln);border-radius:14px;padding:16px;margin-bottom:16px}.panel h3{margin:0 0 4px;font-size:18px}.panel p.s{margin:0;color:var(--mut);font-size:14px}
 .brow{display:grid;grid-template-columns:minmax(120px,190px) minmax(0,1fr) auto;gap:10px;align-items:center;padding:6px 0;font-size:14px}.brow .tr{background:var(--soft);border-radius:4px;height:22px}.brow .tr i{display:block;height:100%;background:var(--em);border-radius:0 4px 4px 0;min-width:2px}
 .brow .n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}.brow.done .tr i{background:var(--ln)}
@@ -194,7 +194,7 @@ function card(j){const s=ST[SI[j.stage]]||ST[0];const d=dLeft(j.dueDate);const m
  <span class="m"><span>${esc(s.t)}</span><span>${esc(j.code)}</span><span>${pcs(j)} pcs</span><span>${esc(j.salesName)}</span>${j.designer&&gOf(j)<=3?`<span>🎨 ${esc(j.designer)}</span>`:''}${gOf(j)===3?aBul(j):gOf(j)<3?dBul(j):''}
  ${d===null?'':`<span class="${d<3&&j.stage!=='siap'?'late':''}">${d<0?`${-d} Days Late`:d===0?'Today':d+' Days Left'}</span>`}</span>
  ${j.stage==='mockup'&&(j.mockups||[]).length?`<span class="pill p" style="margin-top:6px">Revision v${j.mockups.length+1}</span>`:''}</button>`}
-function renderMain(){if(view==='team'||view==='memo'){const ae=document.activeElement;if(ae&&ae.closest&&ae.closest('#main')&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName))return}
+function renderMain(force){if(!force&&(view==='team'||view==='memo'||view==='dash')){const ae=document.activeElement;if(ae&&ae.closest&&ae.closest('#main')&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName)&&!['dMon','dSales'].includes(ae.id))return}
  let all=Object.values(jobs).sort((a,b)=>(a.dueDate||'9').localeCompare(b.dueDate||'9'));
  if(me&&me.role==='SALES')all=all.filter(j=>sameS(j,me.name));
  const myQ=all.filter(j=>me&&j.stage!=='siap'&&(ST[SI[j.stage]].r===me.role)&&(me.role!=='DESIGNER'||!j.designer||!me.name||j.designer===String(me.name).toUpperCase()));
@@ -261,7 +261,7 @@ const unreadMemos=()=>uid&&me?memoList().filter(m=>m.byUid!==uid&&!isRead(m)):[]
 function subMemo(){if(memoSub||!db)return;memoSub=true;
  db.collection('memos').onSnapshot(sn=>{const n={};sn.docs.forEach(d=>{const v=d.data()||{};n[d.id]={id:d.id,title:String(v.title||''),body:String(v.body||''),by:String(v.by||''),byUid:String(v.byUid||''),at:+v.at||0}});memos=n;renderMain()},()=>{});
  db.collection('memoreads').onSnapshot(sn=>{const n={};sn.docs.forEach(d=>{const v=d.data()||{};n[d.id]={name:String(v.name||''),at:+v.at||0}});mreads=n;renderMain()},()=>{})}
-function notifyNew(myQ,unr){const ids=new Set(myQ.map(j=>j.id).concat(unr.map(m=>'m'+m.id)));
+function notifyNew(myQ,unr){const nk=me?me.role+'|'+me.name:'';if(nk!==window.__nk){window.__nk=nk;nPrev=null}const ids=new Set(myQ.map(j=>j.id).concat(unr.map(m=>'m'+m.id)));
  if(nPrev&&live){const nt=myQ.filter(j=>!nPrev.has(j.id)),nm=unr.filter(m=>!nPrev.has('m'+m.id));
   const msg=nm.length?'New Memo: '+nm[0].title:nt.length?(nt.length>1?nt.length+' new tasks for you':'New task: '+nt[0].jobName):'';
   if(msg){toast(msg);try{if(window.Notification&&Notification.permission==='granted'&&document.hidden)new Notification('APEXFIT',{body:msg,icon:'favicon-32.png'})}catch(e){}}}
@@ -322,7 +322,54 @@ function kpiTable(names,m){m=m||ym(Date.now());const r=names.map(n=>({n,T:kpiT(n
  return `<section class="panel"><h3>Sales KPI: ${esc(ymL(m))}</h3><p class="s">Target vs achieved for each Sales. Set targets in the Team tab.</p><div class="scroll" style="margin-top:10px"><table><thead><tr><th>Sales</th><th class="r">Target</th><th class="r">Achieved</th><th style="width:30%">Progress</th><th class="r">%</th><th class="r">Balance To Target</th></tr></thead><tbody>
  ${r.map(x=>{const p=x.T?x.A/x.T*100:0;return `<tr data-sales="${esc(x.n)}"><td>${esc(x.n)}</td><td class="r">${x.T?rm(x.T):'—'}</td><td class="r">${rm(x.A)}</td><td>${x.T?`<div class="mtr sm"><i style="width:${Math.min(100,p)}%"></i></div>`:''}</td><td class="r">${x.T?p.toFixed(1)+'%':'—'}</td><td class="r${x.T&&x.A<x.T?' neg':''}">${x.T?rm(Math.max(0,x.T-x.A)):'—'}</td></tr>`}).join('')||'<tr><td colspan="6">No Sales yet</td></tr>'}</tbody></table></div></section>`}
 const salesNames=()=>[...new Set(Object.values(roles||{}).filter(r=>r&&r.role==='SALES').map(r=>String(r.name||'').trim().toUpperCase()).concat(Object.values(jobs).map(j=>String(j.salesName||'').trim().toUpperCase())).filter(Boolean))].sort();
-function dash(all){const names=[...new Set(all.map(j=>String(j.salesName||'').trim().toUpperCase()).filter(Boolean))].sort();
+function monSel(){const mons=[...new Set(Object.values(jobs).map(j=>ym(j.submittedAt||j.createdAt)).concat(ym(Date.now())))].sort().reverse();
+ return `<div class="tools"><select id="dMon">${mons.map(m=>`<option value="${m}"${m===dMon?' selected':''}>${ymL(m)}${m===ym(Date.now())?' (This Month)':''}</option>`).join('')}<option value=""${dMon?'':' selected'}>All Months</option></select></div>`}
+const hT=(j,re)=>{const h=(j.history||[]).filter(x=>re.test(x.msg||''));const t=h.length?Date.parse(String(h[h.length-1].t||'').replace(',','')):NaN;return isNaN(t)?(j.updatedAt||j.createdAt||0):t};
+const artAt=j=>j.artAt||hT(j,/^Artwork sent/),opAt=j=>j.opAt||hT(j,/^Sent to print/);
+const inM=t=>!dMon||ym(t)===dMon,isToday=t=>new Date(t).toDateString()===new Date().toDateString();
+const pct=(a,b)=>b?(a/b*100).toFixed(1)+'%':'0%';
+const tile=(v,l,x)=>`<div><b${x?' class="'+x+'"':''}>${v}</b><span>${l}</span></div>`;
+function dash(all){const r=me&&me.role,mn=String(me&&me.name||'').toUpperCase(),J=Object.values(jobs),lbl=dMon?ymL(dMon):'All Months';
+ if(r==='DESIGNER'){const mineJ=J.filter(j=>j.designer===mn||mockBy(j)===mn||artBy(j)===mn);
+  const mp=J.filter(j=>(j.stage==='mockup'||j.stage==='semak_mockup')&&j.designer===mn),un=J.filter(j=>j.stage==='mockup'&&!j.designer);
+  const mf=mineJ.filter(j=>(j.designer===mn||mockBy(j)===mn)&&inM(j.createdAt));
+  const allArt=J.filter(j=>gOf(j)>=3&&j.stage!=='artwork'&&artBy(j)&&inM(artAt(j))),myArt=allArt.filter(j=>artBy(j)===mn);
+  const tp=allArt.reduce((a,j)=>a+pcs(j),0),mp2=myArt.reduce((a,j)=>a+pcs(j),0);
+  return monSel()+`<section class="panel"><h3>My Work: ${esc(mn)}</h3><p class="s">${esc(lbl)}. Pending counts are current.</p>
+  <div class="sum" style="margin-top:10px">${tile(mp.length,'Mockup Pending (Mine)')}${tile(un.length,'Mockup Not Taken Yet')}${tile(mf.length,'Mockup Forms Handled')}${tile(myArt.length,'Artwork Completed')}</div></section>
+  <section class="panel"><h3>My Contribution (Artwork Pcs)</h3><p class="s">Pcs from artwork I completed vs all artwork completed by the company · ${esc(lbl)}</p>
+  <div class="hero">${pct(mp2,tp)}</div><div class="sum" style="margin-top:8px">${tile(mp2,'My Artwork Pcs')}${tile(tp,'Company Artwork Pcs')}</div>
+  <div class="mtr" style="margin-top:10px"><i style="width:${tp?Math.min(100,mp2/tp*100):0}%"></i></div></section>`}
+ if(r==='OPERATION'){const sent=J.filter(j=>gOf(j)>=5&&opBy(j)),my=sent.filter(j=>opBy(j)===mn);
+  const myM=my.filter(j=>inM(opAt(j))),allM=sent.filter(j=>inM(opAt(j))),today=my.filter(j=>isToday(opAt(j)));
+  const w=J.filter(j=>j.stage==='pola'),up=J.filter(j=>gOf(j)>=1&&gOf(j)<=3);
+  const sp=l=>l.reduce((a,j)=>a+pcs(j),0);
+  return monSel()+`<section class="panel"><h3>My Work: ${esc(mn)}</h3><p class="s">${esc(lbl)} (jobs sent to print by me, based on Pola By)</p>
+  <div class="sum" style="margin-top:10px">${tile(myM.length,'Jobs I Took')}${tile(sp(today),'Pcs Today')}${tile(sp(myM),'Pcs This Month')}${tile(w.length,'Waiting At Submit To Operation')}${tile(sp(up),'Upcoming Pcs (Submit Job + Artwork)')}</div></section>
+  <section class="panel"><h3>My Contribution (Pcs)</h3><p class="s">My pcs vs all pcs sent to print by the company · ${esc(lbl)}</p>
+  <div class="hero">${pct(sp(myM),sp(allM))}</div><div class="sum" style="margin-top:8px">${tile(sp(myM),'My Pcs')}${tile(sp(allM),'Company Pcs')}</div>
+  <div class="mtr" style="margin-top:10px"><i style="width:${sp(allM)?Math.min(100,sp(myM)/sp(allM)*100):0}%"></i></div></section>`}
+ if(r==='LOGISTICS'){const c=st=>J.filter(j=>j.stage===st);const dn=J.filter(j=>j.stage==='siap'&&inM(j.updatedAt));
+  return monSel()+`<section class="panel"><h3>Logistics</h3><p class="s">Current jobs · completed in ${esc(lbl)}</p><div class="sum" style="margin-top:10px">${tile(c('produksi').length,'Waiting Printing Process')}${tile(c('delivery').length,'To Deliver')}${tile(dn.length,'Delivered')}${tile(c('delivery').reduce((a,j)=>a+pcs(j),0),'Pcs To Deliver')}</div></section>`}
+ return salesDash(all)}
+/* ---------- profit & loss (Account) ---------- */
+const EXPCAT=['SALARY','RENT','UTILITIES','DELIVERY / POSTAGE','MARKETING / ADS','SUPPLIES','TRANSPORT / PETROL','MAINTENANCE','OTHERS'];
+const exps=()=>Object.entries(fin).filter(([k])=>k.startsWith('exp_')).map(([k,v])=>({id:k,...v})).sort((a,b)=>String(b.d).localeCompare(String(a.d)));
+const pCost=j=>{const f=fin[j.id];if(f&&f.p!=null)return +f.p||0;if(j.purchase)return +j.purchase||0;return j.js?autoCost(j).total:0};
+function pnlM(k){const l=Object.values(jobs).filter(j=>gOf(j)>=1&&ym(j.submittedAt||j.createdAt)===k);const s=l.reduce((a,j)=>a+sAmt(j),0),c=l.reduce((a,j)=>a+pCost(j),0),e=exps().filter(x=>String(x.d).slice(0,7)===k).reduce((a,x)=>a+(+x.amt||0),0);return{k,s,c,e,p:s-c-e}}
+function pnl(){const d=new Date(),ks=[];for(let k=5;k>=0;k--)ks.push(ym(new Date(d.getFullYear(),d.getMonth()-k,1)));
+ const M=ks.map(pnlM),cur=dMon?pnlM(dMon):M.reduce((a,m)=>({s:a.s+m.s,c:a.c+m.c,e:a.e+m.e,p:a.p+m.p}),{s:0,c:0,e:0,p:0});
+ const mx=Math.max(1,...M.map(m=>Math.max(m.s,m.c+m.e))),r0=v=>rm(v).replace('.00','');const lbl=dMon?ymL(dMon):'Last 6 Months';
+ const ex=exps().filter(x=>!dMon||String(x.d).slice(0,7)===dMon);
+ return `<section class="panel"><h3>Profit & Loss · ${esc(lbl)}</h3><p class="s">Sales (jobs from Submit Job, by submit month) minus Purchase Cost (factory, auto or edited) minus Expenses.</p>
+ <div class="sum" style="margin:10px 0 0">${tile(rm(cur.s),'Sales')}${tile(rm(cur.c),'Purchase Cost')}${tile(rm(cur.s-cur.c),'Gross Profit')}${tile(rm(cur.e),'Expenses')}${tile(rm(cur.p),'Net Profit',cur.p<0?'neg':'')}</div>
+ <p class="s" style="margin-top:14px"><i class="lgs py"></i>Sales &nbsp; <i class="lgs bl"></i>Purchase Cost + Expenses &nbsp; · Net profit under each month</p>
+ <div class="cols">${M.map(m=>`<div class="col" title="${ymL(m.k)}: Sales ${rm(m.s)} · Cost ${rm(m.c)} · Expenses ${rm(m.e)} · Net ${rm(m.p)}"><div style="display:flex;gap:3px;align-items:flex-end;height:100%;width:100%;justify-content:center"><i class="py" style="height:${m.s/mx*85}%;width:40%;max-width:36px"></i><i class="bl" style="height:${(m.c+m.e)/mx*85}%;width:40%;max-width:36px"></i></div></div>`).join('')}</div>
+ <div class="xl">${M.map(m=>`<div><b>${ymL(m.k).split(' ')[0]}</b><span class="${m.p<0?'late':''}">${m.p<0?'-':''}${r0(Math.abs(m.p))}</span></div>`).join('')}</div></section>
+ <section class="panel"><h3>Daily Expenses · ${esc(lbl)}</h3><p class="s">Only Account can see and add expenses.</p>
+ <div class="g2" style="margin-top:10px">${fld('ex_d','Date',new Date(Date.now()+288e5).toISOString().slice(0,10),'date')}<div><label for="ex_c">Category</label>${sel('ex_c',EXPCAT,'')}</div>${fld('ex_t','Description','')}${fld('ex_a','Amount (RM)','','number')}<div class="w"><button class="pri" data-a="expAdd">Add Expense</button></div></div>
+ ${ex.length?`<div class="scroll" style="margin-top:12px"><table><thead><tr><th>Date</th><th>Category</th><th>Description</th><th style="text-align:right">Amount</th><th></th></tr></thead><tbody>${ex.map(x=>`<tr><td>${esc(fmtD(x.d))}</td><td>${esc(x.cat)}</td><td>${esc(x.desc)}</td><td style="text-align:right">${rm(x.amt)}</td><td><button class="dang" data-a="expDel" data-id="${esc(x.id)}">Delete</button></td></tr>`).join('')}<tr class="grp"><td colspan="3"><b>Total</b></td><td style="text-align:right"><b>${rm(ex.reduce((a,x)=>a+(+x.amt||0),0))}</b></td><td></td></tr></tbody></table></div>`:'<p class="empty" style="padding:14px">No expenses yet.</p>'}</section>`}
+function salesDash(all){const names=[...new Set(all.map(j=>String(j.salesName||'').trim().toUpperCase()).filter(Boolean))].sort();
  const mons=[...new Set(all.map(j=>ym(j.submittedAt||j.createdAt)).concat(ym(Date.now())))].sort().reverse();
  const F=all.filter(j=>(!dMon||ym(j.submittedAt||j.createdAt)===dMon)&&sameS(j,dSales));
  const P=F.filter(j=>{const g=gOf(j);return g>=1&&g<=6}),D=F.filter(j=>gOf(j)===7);
@@ -331,6 +378,7 @@ function dash(all){const names=[...new Set(all.map(j=>String(j.salesName||'').tr
  const per=names.filter(n=>!dSales||n===dSales.toUpperCase()).map(n=>{const l=F.filter(j=>sameS(j,n));const p=l.filter(j=>{const g=gOf(j);return g>=1});return{n,a:l.length,s:sum(p,sAmt),y:sum(p,paid)}}).sort((a,b)=>b.s-a.s);
  return `<div class="tools"><select id="dMon">${mons.map(m=>`<option value="${m}"${m===dMon?' selected':''}>${ymL(m)}${m===ym(Date.now())?' (This Month)':''}</option>`).join('')}<option value=""${dMon?'':' selected'}>All Months</option></select>
  <select id="dSales"><option value="">All Sales</option>${names.map(n=>`<option${n===dSales?' selected':''}>${esc(n)}</option>`).join('')}</select></div>
+ ${me&&me.role==='ACCOUNT'?pnl():''}
  ${me&&me.role==='SALES'?kpiPanel(me.name,dMon):dSales?kpiPanel(dSales,dMon):kpiTable(salesNames(),dMon)}
  <section class="panel"><h3>Total Sales: Submit Job To Completed</h3><p class="s">All jobs from Submit Job onwards, including completed${dSales?' · '+esc(dSales):' · all Sales'}${dMon?' · '+ymL(dMon):''}. Month is based on job submit date.</p>
  <div class="hero">${rm(tot+sum(D,sAmt))}</div>
@@ -572,6 +620,9 @@ const A={
   put(j);openId=id;mode=null;renderDrawer();toast('Mockup request sent')},
  editMk(){mode='mk';renderDrawer()},
  saveMk(){const o=readMockup();if(o)act(openId,j=>{Object.assign(j,o)},'Mockup details updated')},
+ expAdd(){const d=val('ex_d'),c=val('ex_c'),t=val('ex_t'),a=+val('ex_a');if(!d||!a)return toast('Enter date and amount');const id='exp_'+Date.now(),v={d,cat:c||'OTHERS',desc:t,amt:a,by:me.name};fin[id]=v;renderMain();
+  if(db&&authed)db.doc('fin/'+id).set(v).then(()=>toast('Expense added')).catch(()=>{delete fin[id];renderMain();toast('No access')})},
+ expDel(a){const id=a.dataset.id;if(!confirm('Delete this expense?'))return;delete fin[id];renderMain();if(db&&authed)db.doc('fin/'+id).delete().catch(()=>toast('No access'))},
  desSave(){const d=val('a_des'),st=val('a_dst');if(!d)return toast('Choose the designer');act(openId,j=>{j.designer=d;j.dStat=st},`Designer: ${d} · ${st}`)},
  sendMock(){const l=val('a_link');if(l&&!/^https:\/\//i.test(l))return toast('Link must start with https://, or leave it empty');act(openId,j=>{if(val('a_des'))j.designer=val('a_des');j.mockBy=j.designer||me.name;if(val('a_dst'))j.dStat=val('a_dst');j.mockups=j.mockups||[];j.mockups.push({link:l,note:val('a_note'),at:nowStr()})},`Mockup draft v${(jobs[openId].mockups||[]).length+1} sent`,'semak_mockup')},
  mockFix(){const f=val('a_fix');if(!f)return toast('Write the requested revision');act(openId,j=>{j.mockups[j.mockups.length-1].fix=f},'Mockup revision: '+f,'mockup')},
@@ -603,11 +654,11 @@ const A={
   $('#lrows').insertAdjacentHTML('beforeend',L.map(rowH).join(''));$('#j_paste').value='';sortRows();syncSz();calcJs();toast(L.length+' rows added')},
  payOk(){act(openId,j=>{(j.payments||[]).forEach(p=>p.ok=true);j.acc={by:me.name,at:nowStr(),note:val('a_note')}},'Account approved payment'+(val('a_note')?': '+val('a_note'):''),'artwork')},
  payNo(){const n=val('a_note');if(!n)return toast('Write the rejection reason in the note');act(openId,null,'Account rejected: '+n,'jobsheet')},
- sendArt(){const l=val('a_link');if(!/^https:\/\//i.test(l))return toast('Enter an artwork link starting with https://');act(openId,j=>{if(val('a_des'))j.designer=val('a_des');if(val('a_dst'))j.dStat=val('a_dst');j.artBy=j.designer||me.name;j.artwork={link:l,img:val('a_img')}},'Artwork sent for review','semak_artwork')},
+ sendArt(){const l=val('a_link');if(!/^https:\/\//i.test(l))return toast('Enter an artwork link starting with https://');act(openId,j=>{if(val('a_des'))j.designer=val('a_des');if(val('a_dst'))j.dStat=val('a_dst');j.artBy=j.designer||me.name;j.artAt=Date.now();j.artwork={link:l,img:val('a_img')}},'Artwork sent for review','semak_artwork')},
  artFix(){const f=val('a_fix');if(!f)return toast('Write the revision');act(openId,j=>{j.artwork.fix=f},'Artwork revision: '+f,'artwork')},
  artOk(){act(openId,j=>{j.artwork.fix='';j.artwork.ok=nowStr()},'Artwork approved. Submitted to Operation','pola')},
  pickFac(b){const f=b.dataset.f;$('#a_fac').value=f;b.parentNode.querySelectorAll('button').forEach(x=>x.className=x===b?'pri':'ghost')},
- toFac(){const by=val('a_by'),f=val('a_fac'),dd=val('a_ddel');if(!by||!f||!dd)return toast('Fill in Pola By, Factory and Date Of Delivery');act(openId,j=>{j.opBy=by;j.pola={by,factory:f,file:val('a_file'),dateSend:val('a_dsp'),at:nowStr()};j.js=j.js||{};j.js.dateNeeded=dd;j.dueDate=dd},`Sent to print at ${f}`,'produksi')},
+ toFac(){const by=val('a_by'),f=val('a_fac'),dd=val('a_ddel');if(!by||!f||!dd)return toast('Fill in Pola By, Factory and Date Of Delivery');act(openId,j=>{j.opBy=by;j.opAt=Date.now();j.pola={by,factory:f,file:val('a_file'),dateSend:val('a_dsp'),at:nowStr()};j.js=j.js||{};j.js.dateNeeded=dd;j.dueDate=dd},`Sent to print at ${f}`,'produksi')},
  printed(){if(!can('LOGISTICS'))return toast('Only Logistics can mark Ready To Delivery');act(openId,null,'Ready to delivery'+(val('a_note')?': '+val('a_note'):''),'delivery')},
  done(){const m=val('a_meth');if(!m)return toast('Choose a delivery method');act(openId,j=>{j.ship={method:m,track:val('a_track'),at:nowStr()};j.deliveredAt=Date.now()},'Delivered ('+m+(val('a_track')?' · '+val('a_track'):'')+')'+(val('a_note')?': '+val('a_note'):''),'siap')},
  addPay(){const a=+val('p_amt');if(!a)return toast('Enter an amount');act(openId,j=>{j.payments=j.payments||[];j.payments.push({label:'Balance '+(j.payments.filter(p=>p.src!=='js').length+1),amount:a,date:val('p_date'),ref:val('p_ref'),ok:true})},'Payment '+rm(a)+' recorded')},
