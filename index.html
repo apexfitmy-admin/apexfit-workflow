@@ -213,9 +213,9 @@ const val=id=>{const e=document.getElementById(id);return e?e.value.trim():''};
 
 /* ---------- main views ---------- */
 function card(j){const s=ST[SI[j.stage]]||ST[0];const d=dLeft(j.dueDate);const mine=me&&s.r===me.role;
- return `<button class="tk${mine?' mine':''}" data-open="${esc(j.id)}">${me&&me.role==='OPERATION'&&d!==null&&d<=4&&j.stage!=='siap'?'<span class="urg">URGENT</span>':''}<b>${esc(j.jobName)}</b>
+ return `<button class="tk${mine?' mine':''}" data-open="${esc(j.id)}">${me&&me.role==='OPERATION'&&d!==null&&d<=5&&j.stage!=='siap'?'<span class="urg">URGENT</span>':''}<b>${esc(j.jobName)}</b>
  <span class="m"><span>${esc(s.t)}</span><span>${esc(j.code)}</span><span>${pcs(j)} pcs</span><span>${esc(j.salesName)}</span>${j.designer&&gOf(j)<=3?`<span>🎨 ${esc(j.designer)}</span>`:''}${gOf(j)===3?aBul(j):gOf(j)<3?dBul(j):''}
- ${d===null?'':`<span class="${d<3&&j.stage!=='siap'?'late':''}">${d<0?`${-d} Days Late`:d===0?'Today':d+' Days Left'}</span>`}</span>
+ ${d===null?'':`<span class="${d<=5&&j.stage!=='siap'?'late':''}">${d<0?`${-d} Days Late`:d===0?'Today':d+' Days Left'}</span>`}</span>
  ${j.stage==='mockup'&&(j.mockups||[]).length?`<span class="pill p" style="margin-top:6px">Revision v${j.mockups.length+1}</span>`:''}</button>`}
 function renderMain(force){if(!force&&(view==='team'||view==='memo'||view==='dash'||view==='exp')){const ae=document.activeElement;if(ae&&ae.closest&&ae.closest('#main')&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName)&&!['dMon','dSales'].includes(ae.id))return}
  let all=Object.values(jobs).sort((a,b)=>(a.dueDate||'9').localeCompare(b.dueDate||'9'));
@@ -231,7 +231,7 @@ function renderMain(force){if(!force&&(view==='team'||view==='memo'||view==='das
  if(view==='memo'){h+=memoView(myQ);$('#main').innerHTML=h;return}
  if(view==='mine'){
   h+=`<div class="sum"><div><b>${myQ.length}</b><span>Jobs Waiting For ${me?ROLES[me.role]:''}</span></div>
-  <div><b>${myQ.filter(j=>{const d=dLeft(j.dueDate);return d!==null&&d<3}).length}</b><span>Due In 3 Days / Late</span></div>
+  <div><b>${myQ.filter(j=>{const d=dLeft(j.dueDate);return d!==null&&d<=5}).length}</b><span>Due In 5 Days / Late</span></div>
   <div><b>${all.filter(j=>j.stage!=='siap').length}</b><span>All Active Jobs</span></div></div>`;
   if(me&&me.role==='SALES')h+=kpiPanel(me.name)+salesChart(me.name);
   if(pcQ.length)h+=`<h3 style="margin:14px 0 8px">Pending Purchase Cost <span class="pill r">${pcQ.length}</span></h3><p class="note" style="margin:0 0 8px">Open the job, enter Purchase Cost and the factory's Invoice No., then press Save Cost.</p><div class="g2" style="margin-bottom:16px">${pcQ.map(j=>`<div><span class="pill r">Pending Cost · ${rm(buy(j))} est.</span>${card(j)}</div>`).join('')}</div>`;
