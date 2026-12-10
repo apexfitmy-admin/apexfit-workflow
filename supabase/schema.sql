@@ -72,6 +72,7 @@ create policy docs_insert on public.docs for insert to authenticated with check 
     when 'imgs' then public.is_member()
     when 'memos' then public.is_admin() or public.is_hod()
     when 'memoreads' then public.is_admin() or starts_with(split_part(path,'/',2), auth.uid()::text || '_')
+    when 'att' then public.is_admin() or starts_with(split_part(path,'/',2), auth.uid()::text || '_')
     else false
   end);
 create policy docs_update on public.docs for update to authenticated using (
@@ -84,6 +85,7 @@ create policy docs_update on public.docs for update to authenticated using (
     when 'imgs' then public.is_member()
     when 'memos' then public.is_admin() or public.is_hod()
     when 'memoreads' then public.is_admin() or starts_with(split_part(path,'/',2), auth.uid()::text || '_')
+    when 'att' then public.is_admin() or starts_with(split_part(path,'/',2), auth.uid()::text || '_')
     else false
   end) with check (true);
 create policy docs_delete on public.docs for delete to authenticated using (
@@ -94,6 +96,7 @@ create policy docs_delete on public.docs for delete to authenticated using (
     when 'config' then public.is_admin()
     when 'memos' then public.is_admin() or public.is_hod()
     when 'memoreads' then public.is_admin()
+    when 'att' then public.is_admin() or starts_with(split_part(path,'/',2), auth.uid()::text || '_')
     else public.is_member()
   end);
 create policy profiles_select on public.profiles for select to authenticated using (public.is_admin() or id = auth.uid());
