@@ -633,6 +633,7 @@ async function uploadImg(file){
  if(assets){try{const c=await shrink(file,2000);const b=await new Promise(r=>c.toBlob(r,'image/jpeg',.88));const res=await assets.upload(b,{type:'image/jpeg'});return 'a:'+res.id}catch(e){}}
  let max=1400,q=.82,d='';for(let k=0;k<7;k++){const c=await shrink(file,max);d=c.toDataURL('image/jpeg',q);if(d.length<240000)break;max=Math.round(max*.8);q=Math.max(.5,q-.07)}
  const id=Date.now().toString(36)+Math.random().toString(36).slice(2,8);if(db)await db.doc('imgs/'+id).set({d});imgC['d:'+id]=d;return 'd:'+id}
+document.addEventListener('click',e=>{const im=e.target.closest&&e.target.closest('img.plimg');if(!im)return;const b=im.getBoundingClientRect(),sc=im.naturalWidth/b.width,X=(e.clientX-b.left)*sc,Y=(e.clientY-b.top)*sc;const h=plHits.find(z=>X>=z.x&&X<=z.x+z.w&&Y>=z.y&&Y<=z.y+z.h);e.stopPropagation();if(h)plZoom(h.r,h.t);else if(!im.classList.contains('pv'))A.plOpen()},true);
 document.addEventListener('change',async e=>{const k=e.target.dataset&&e.target.dataset.upf;if(!k||!e.target.files[0])return;dirty=true;const st=document.getElementById('s_'+k);st.textContent='Uploading…';
  try{const r=await uploadFile(e.target.files[0]);document.getElementById(k).value=r;document.getElementById('b_'+k).innerHTML=rcptV(r);st.textContent='Uploaded'}catch(x){st.textContent=x&&x.message==='size'?'PDF too big (max 10 MB).':'Upload failed. Use a picture or PDF.'}});
 document.addEventListener('change',async e=>{const k=e.target.dataset&&e.target.dataset.up;if(!k||!e.target.files[0])return;dirty=true;const st=document.getElementById('s_'+k);st.textContent='Uploading…';
@@ -723,7 +724,7 @@ const PLM={F:{img:()=>FRONT_IMG,pt:{H:[157,29],I:[263,29],A:[174,87],B:[250,87],
  B:{img:()=>BACK_IMG,pt:{J:[211,17],K:[211,52],L:[211,125],M:[211,218],N:[211,245],O:[211,272]},box:{J:[600,20],K:[90,230],L:[1180,330],M:[90,640],N:[1180,640],O:[600,790]}}};
 async function refSrc(r){if(!okRef(r))return null;if(r[0]==='a')return window.__blob?window.__blob(r.slice(2)):'/_blob/'+r.slice(2);if(imgC[r])return imgC[r];if(!db)return null;try{const d=await db.doc('imgs/'+r.slice(2)).get();const v=d.exists&&d.data().d;if(typeof v==='string'&&v.startsWith('data:image/')){imgC[r]=v;return v}}catch(e){}return null}
 const ldImg=src=>new Promise(ok=>{if(!src)return ok(null);const i=new Image();i.crossOrigin='anonymous';i.onload=()=>ok(i);i.onerror=()=>ok(null);i.src=src});
-async function plSide(side,j){const M=PLM[side],L=(side==='F'?PLC:PLB).filter(([k])=>okRef((j.place||{})[k]));if(!L.length)return null;
+async function plSide(side,j,hits,off){const M=PLM[side],L=(side==='F'?PLC:PLB).filter(([k])=>okRef((j.place||{})[k]));if(!L.length)return null;
  const W=1400,H=1000,BW=200,BH=200,S=1.6,ox=(W-424*S)/2,oy=(H-302*S)/2,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
  x.fillStyle='#979795';x.fillRect(0,0,W,H);const sh=await ldImg(M.img());if(sh)x.drawImage(sh,2,2,420,298,ox+2*S,oy+2*S,420*S,298*S);
  const RED='#e8174d';x.lineWidth=4;x.strokeStyle=RED;x.fillStyle=RED;
@@ -734,18 +735,21 @@ async function plSide(side,j){const M=PLM[side],L=(side==='F'?PLC:PLB).filter(([
   const k0=wide?Math.min(rw/Math.abs(dx||1e-6),rh/Math.abs(dy||1e-6))+4/dl:30/dl,sx=cx+dx*k0,sy=cy+dy*k0;const ex=tx-dx/dl*6,ey=ty-dy/dl*6;
   x.beginPath();x.moveTo(sx,sy);x.lineTo(ex,ey);x.stroke();const a=Math.atan2(ey-sy,ex-sx);x.beginPath();x.moveTo(ex,ey);x.lineTo(ex-22*Math.cos(a-.45),ey-22*Math.sin(a-.45));x.lineTo(ex-22*Math.cos(a+.45),ey-22*Math.sin(a+.45));x.closePath();x.fill();
   // box with picture
+  if(hits)hits.push({x:bx,y:by+off,w:BW,h:BH,r:j.place[k],t:k+' · '+l});
   x.fillStyle='#fff';x.fillRect(bx,by,BW,BH);x.lineWidth=5;x.strokeRect(bx,by,BW,BH);x.lineWidth=4;
   x.fillStyle=RED;x.fillRect(bx,by,BW,30);x.fillStyle='#fff';x.font='bold 17px Inter,Arial,sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(k+' · '+l,bx+BW/2,by+15);
   const im=await ldImg(await refSrc(j.place[k]));if(im){const aw=BW-12,ah=BH-42,sc=Math.min(aw/im.width,ah/im.height),iw=im.width*sc,ih=im.height*sc;x.drawImage(im,bx+6+(aw-iw)/2,by+36+(ah-ih)/2,iw,ih)}else{x.fillStyle='#999';x.font='bold 15px Arial';x.fillText('Picture not loaded',bx+BW/2,by+BH/2)}
   x.fillStyle=RED}
  x.textAlign='left';x.fillStyle='#fff';x.font='900 30px Inter,Arial,sans-serif';x.textBaseline='alphabetic';x.fillText(side==='F'?'FRONT':'BACK',24,H-24);return c}
-async function plBrief(j){const sides=[];for(const sd of ['F','B']){const c=await plSide(sd,j);if(c)sides.push(c)}if(!sides.length)return null;
+async function plBrief(j,hits){const sides=[];for(const sd of ['F','B']){const c=await plSide(sd,j,hits,90+sides.length*1000);if(c)sides.push(c)}if(!sides.length)return null;
  const W=1400,HD=90,out=document.createElement('canvas');out.width=W;out.height=HD+sides.length*1000;const x=out.getContext('2d');x.fillStyle='#0b0b0b';x.fillRect(0,0,W,HD);x.fillStyle='#ffd400';x.fillRect(0,HD-6,W,6);
  x.font='900 34px Inter,Arial,sans-serif';x.textBaseline='middle';x.fillText('APEXFIT',24,42);x.fillStyle='#fff';x.font='bold 24px Inter,Arial,sans-serif';x.fillText(`${j.jobName||''} · ${j.code||''} · Placement`,220,42);
  sides.forEach((c,i)=>x.drawImage(c,0,HD+i*1000));try{return out.toDataURL('image/png')}catch(e){return null}}
+let plHits=[];
+function plZoom(r,t){if(!okRef(r))return;const o=document.createElement('div');o.className='rcov';o.innerHTML=`<div><b style="font-size:18px">${esc(t||'Placement')}</b><img data-ref="${esc(r)}" alt="Placement picture" style="width:min(90vw,1000px);max-width:none;max-height:78vh;object-fit:contain;background:#f3f3f3;border-radius:8px"><div style="display:flex;gap:8px"><a class="pri" style="display:inline-flex;align-items:center;padding:0 16px;min-height:44px;border-radius:10px;background:#ffd400;color:#111;font-weight:700;text-decoration:none" download="placement.png" target="_blank" rel="noopener">Download</a><button type="button">Close</button></div></div>`;o.onclick=e=>{if(e.target===o||e.target.tagName==='BUTTON')o.remove()};document.body.appendChild(o);hydr();const im=o.querySelector('img'),a=o.querySelector('a');const set=()=>{if(im.src)a.href=im.src};im.addEventListener('load',set);setTimeout(set,400)}
 const hasPl=j=>Object.values(j.place||{}).some(okRef);
-async function plFill(){const el=document.querySelector('#dr .plbox[data-j]');if(!el||el.dataset.done)return;el.dataset.done=1;const j=jobs[el.dataset.j];if(!j)return;const u=await plBrief(j);
- el.innerHTML=u?`<img src="${u}" alt="Placement picture" style="width:100%;border-radius:10px;border:1px solid var(--ln);cursor:zoom-in" data-a="plOpen"><div style="margin-top:8px"><button class="pri" data-a="plOpen">View / Download Placement Picture</button></div>`:'<p class="note">Could not build the placement picture. Open each picture below.</p>';if(u)el.dataset.u=u}
+async function plFill(){const el=document.querySelector('#dr .plbox[data-j]');if(!el||el.dataset.done)return;el.dataset.done=1;const j=jobs[el.dataset.j];if(!j)return;const hits=[];const u=await plBrief(j,hits);plHits=hits;
+ el.innerHTML=u?`<p class="s" style="margin:0 0 6px">Tap any picture box to see it big.</p><img src="${u}" alt="Placement picture" class="plimg" style="width:100%;border-radius:10px;border:1px solid var(--ln);cursor:zoom-in"><div style="margin-top:8px"><button class="pri" data-a="plOpen">View / Download Placement Picture</button></div>`:'<p class="note">Could not build the placement picture. Open each picture below.</p>';if(u)el.dataset.u=u}
 function openDoc(html,fn){docName=fn;const v=$('#sv');v.querySelector('.wrap').innerHTML=html;v.classList.add('on');hydr()}
 const safe=t=>String(t||'').replace(/[^\w\- ]+/g,'');
 function openSheet(){const j=jobs[openId];if(!j)return;openDoc(sheet(j),`JOBSHEET ${j.code} ${safe(j.js?.jobName||j.jobName)}.png`)}
@@ -831,7 +835,7 @@ function closeDr(){$('#ov').classList.remove('on');openId=null;mode=null}
 
 /* ---------- actions ---------- */
 const A={
- plOpen(){const el=document.querySelector('#dr .plbox[data-u]');if(!el)return;const j=jobs[el.dataset.j]||{};openDoc(`<div id="sheet" style="width:1000px;background:#fff"><img src="${el.dataset.u}" alt="Placement" style="width:100%;display:block"></div>`,`PLACEMENT ${j.code||''} ${safe(j.jobName)}.png`)},
+ plOpen(){const el=document.querySelector('#dr .plbox[data-u]');if(!el)return;const j=jobs[el.dataset.j]||{};openDoc(`<p style="color:#fff;margin:0 0 8px">Tap any picture box to see it big.</p><div id="sheet" style="width:1000px;background:#fff"><img src="${el.dataset.u}" alt="Placement" class="plimg pv" style="width:100%;display:block;cursor:zoom-in"></div>`,`PLACEMENT ${j.code||''} ${safe(j.jobName)}.png`)},
  attPick(a){agSel=a.dataset.st;const n=val('ag_note');attDraw();if(n)$('#ag_note').value=n},
  async attSave(){const st=agSel;if(!st)return toast('Choose a status');let until='';if(st==='MC'||st==='LEAVE'){until=val('ag_until');if(!until||until<today())return toast('Choose the date until when you are '+st)}
   try{await attWrite(uid,me.name,me.role,st,today(),until,val('ag_note').slice(0,120));agForce=false;$('#ag').classList.remove('on');toast('Status: '+st+(until&&until!==today()?' until '+fmtD(until):''))}catch(e){toast('Could not save status. Ask Finance to run update-attendance.sql.')}},
