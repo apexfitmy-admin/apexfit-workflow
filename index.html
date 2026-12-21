@@ -279,7 +279,7 @@ function renderMain(force){if(!force&&(view==='team'||view==='memo'||view==='das
 /* ---------- team ---------- */
 async function loadProf(ids){const need=ids.filter(i=>!(i in pn));if(!need.length||!user)return;need.forEach(i=>pn[i]='');try{const ps=await user.profiles(need);need.forEach(i=>pn[i]=(ps&&ps[i]&&ps[i].name)||'');if(view==='team')renderMain()}catch(e){}}
 function team(){const rq=Object.entries(reqs),mb=Object.entries(roles).filter(([i])=>i!==uid);loadProf(rq.map(x=>x[0]).concat(mb.map(x=>x[0])));
- const rs=(v,dp)=>{const cur=v==='SALES'?'SALES_'+(dp==='ONLINE'?'ONLINE':'OFFLINE'):v;return `<select aria-label="Role" style="width:150px">${Object.entries(ROLES).flatMap(([k,l])=>k==='SALES'?[['SALES_OFFLINE',DEPT.OFFLINE],['SALES_ONLINE',DEPT.ONLINE]]:[[k,l]]).map(([k,l])=>`<option value="${k}"${k===cur?' selected':''}>${l}</option>`).join('')}</select>`};
+ const rs=(v,dp)=>{const cur=v==='SALES'?'SALES_'+(dp==='ONLINE'?'ONLINE':'OFFLINE'):v;return `<select aria-label="Role" style="width:150px">${Object.entries(ROLES).flatMap(([k,l])=>k==='SALES'?[['SALES_OFFLINE',DEPT.OFFLINE],['SALES_ONLINE',DEPT.ONLINE]]:k==='ACCOUNT'?[[k,l],['ADMIN','Admin']]:[[k,l]]).map(([k,l])=>`<option value="${k}"${k===cur?' selected':''}>${l}</option>`).join('')}</select>`};
  const acct=i=>esc(pn[i]||'Finance '+String(i).slice(0,6));
  return `<section class="panel"><h3>Your Name (Finance / Owner)</h3><p class="s">The name shown in job history.</p><div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><input id="t_me" value="${esc(roles[uid]?.name||'')}" style="max-width:260px" placeholder="e.g. KHAIF"><button data-a="tMe">Save</button></div></section>
  <section class="panel"><h3>Access Requests (${rq.length})</h3><p class="s">Staff who open the app for the first time appear here. Check their email before approving.</p>
@@ -451,7 +451,7 @@ function memoView(myQ){const adm=isHod(),L=visMemos(),mem=Object.entries(roles||
 function subFin(){if(finSub||!db)return;finSub=true;db.collection('fin').onSnapshot(sn=>{const n={};sn.docs.forEach(d=>n[d.id]=d.data());fin=n;renderMain()},()=>{})}
 let reqSub=false;function subReq(){if(reqSub||!db)return;reqSub=true;db.collection('requests').onSnapshot(sn=>{const n={};sn.docs.forEach(d=>{const v=d.data()||{};n[d.id]={name:String(v.name||''),role:String(v.role||'')}});reqs=n;const c=$('#nReq');c.textContent=sn.size;c.hidden=!sn.size;renderMain()},()=>{})}
 function applyMe(){if(!authed)return;const mine=roles[uid];
- if(isOwn)me={role:preview||'ACCOUNT',name:preview&&pvName?pvName:(mine&&mine.name)||'FINANCE',...(preview==='SALES'?{dept:pvDept==='ONLINE'?'ONLINE':'OFFLINE'}:{})};else if(mine&&(ROLES[mine.role]||mine.role==='ADMIN'))me={role:mine.role==='ADMIN'?'ACCOUNT':mine.role,name:String(mine.name||''),...(mine.role==='SALES'?{dept:mine.dept==='ONLINE'?'ONLINE':'OFFLINE'}:{})};else me=null;
+ if(isOwn)me={role:preview||'ACCOUNT',name:preview&&pvName?pvName:(mine&&mine.name)||'FINANCE',...(preview==='SALES'?{dept:pvDept==='ONLINE'?'ONLINE':'OFFLINE'}:{})};else if(mine&&(ROLES[mine.role]||mine.role==='ADMIN'))me={role:mine.role==='ADMIN'?'ACCOUNT':mine.role,name:String(mine.name||''),...(mine.role==='ADMIN'?{adm:true}:{}),...(mine.role==='SALES'?{dept:mine.dept==='ONLINE'?'ONLINE':'OFFLINE'}:{})};else me=null;
  $('#swRole').hidden=!isOwn;$('#swRole').textContent='View As…';$('#tabTeam').hidden=!realAdmin()||me&&me.role!=='ACCOUNT';$('[data-v="memo"]').hidden=!isHod();$('[data-v="leads"]').hidden=!canLead();if(canLead())subLeads();$('[data-v="claim"]').hidden=!(canClaim()||clAdm());if(canClaim()||clAdm())subClaims();$('#tabExp').hidden=!(me&&me.role==='ACCOUNT'&&realAdmin());
  if(me){$('#pk').classList.remove('on');subMemo();subAtt();if(realAdmin())subReq();if(realAdmin()||me.role==='ACCOUNT')subFin()}else if(rolesLoaded||isOwn)gate();
  renderMain();if(openId&&!dirty&&me)renderDrawer()}
@@ -510,7 +510,7 @@ const rsV=tr=>{const v=tr.querySelector('select').value;return v.startsWith('SAL
 const onlineNames=()=>[...new Set(Object.values(roles||{}).filter(r=>r&&r.role==='SALES'&&r.dept==='ONLINE').map(r=>String(r.name||'').trim().toUpperCase()).filter(Boolean))].sort();
 const isOnl=()=>!!me&&me.role==='SALES'&&me.dept==='ONLINE';
 const canLead=()=>isOnl()||!!me&&me.role==='ACCOUNT';
-const roleL=m=>m.role==='SALES'?DEPT[m.dept==='ONLINE'?'ONLINE':'OFFLINE']:ROLES[m.role];
+const roleL=m=>m.adm?'Admin':m.role==='SALES'?DEPT[m.dept==='ONLINE'?'ONLINE':'OFFLINE']:ROLES[m.role];
 const LSRC=['FACEBOOK ADS','INSTAGRAM ADS','TIKTOK ADS','GOOGLE ADS','WHATSAPP ADS','OTHERS'],LST=['NEW','FOLLOW UP','NO RESPONSE','NOT INTERESTED'];
 const phD=p=>String(p||'').replace(/\D/g,'');
 const waL=p=>{let d=phD(p);if(d.startsWith('0'))d='6'+d;return 'https://wa.me/'+d};
@@ -1082,10 +1082,10 @@ const A={
  setBuy(){const v=+val('p_buy')||0,id=openId,inv=val('p_binv').trim().toUpperCase().slice(0,60),d={p:v};if(inv)d.inv=inv;fin[id]=d;
   if(db&&authed)db.doc('fin/'+id).set(d).then(()=>{act(id,j=>{delete j.purchase},'Purchase cost updated')}).catch(()=>toast('No access to save cost. This account needs Editor access.'));
   else act(id,j=>{j.purchase=v},'Purchase cost updated')},
- tApprove(b){const id=b.dataset.id,tr=b.closest('tr'),{r,dp}=rsV(tr),n=tr.querySelector('input').value.trim().toUpperCase();if(!ROLES[r]||!n)return toast('Choose a role and enter a name');
-  const m={...roles,[id]:{name:n,role:r,...(r==='AGENT'?{lvl:tr.querySelector('.lvSel').value||'PREMIUM',lvlAt:ym(Date.now())}:{}),...(r==='SALES'?{dept:dp||'OFFLINE'}:{})}};db.doc('config/roles').set({members:m}).then(()=>db.doc('requests/'+id).delete()).then(()=>toast(n+' approved as '+(r==='SALES'?DEPT[dp||'OFFLINE']:ROLES[r]))).catch(()=>toast('Save failed. Only Finance (Editor) can approve.'))},
+ tApprove(b){const id=b.dataset.id,tr=b.closest('tr'),{r,dp}=rsV(tr),n=tr.querySelector('input').value.trim().toUpperCase();if(!(ROLES[r]||r==='ADMIN')||!n)return toast('Choose a role and enter a name');
+  const m={...roles,[id]:{name:n,role:r,...(r==='AGENT'?{lvl:tr.querySelector('.lvSel').value||'PREMIUM',lvlAt:ym(Date.now())}:{}),...(r==='SALES'?{dept:dp||'OFFLINE'}:{})}};db.doc('config/roles').set({members:m}).then(()=>db.doc('requests/'+id).delete()).then(()=>toast(n+' approved as '+(r==='SALES'?DEPT[dp||'OFFLINE']:r==='ADMIN'?'Admin':ROLES[r]))).catch(()=>toast('Save failed. Only Finance (Editor) can approve.'))},
  tReject(b){db.doc('requests/'+b.dataset.id).delete().then(()=>toast('Request rejected')).catch(()=>toast('Failed'))},
- tSave(b){const id=b.dataset.id,tr=b.closest('tr'),{r,dp}=rsV(tr),hod=tr.querySelector('.hodSel').value==='YES',emp=tr.querySelector('.empSel').value||'PERMANENT',n=tr.querySelector('input').value.trim().toUpperCase();if(!ROLES[r]||!n)return toast('Choose a role and enter a name');
+ tSave(b){const id=b.dataset.id,tr=b.closest('tr'),{r,dp}=rsV(tr),hod=tr.querySelector('.hodSel').value==='YES',emp=tr.querySelector('.empSel').value||'PERMANENT',n=tr.querySelector('input').value.trim().toUpperCase();if(!(ROLES[r]||r==='ADMIN')||!n)return toast('Choose a role and enter a name');
   db.doc('config/roles').set({members:{...roles,[id]:{...Object.fromEntries(Object.entries(roles[id]||{}).filter(([k])=>k==='lvl'||k==='lvlAt')),name:n,role:r,emp,...(r==='SALES'?{dept:dp||'OFFLINE'}:{}),...(hod?{hod:true}:{})}}}).then(()=>toast('Saved')).catch(()=>toast('Save failed'))},
  tRemove(b){if(!b.dataset.c){b.dataset.c=1;b.textContent='Press Again To Remove';return}const m={...roles};delete m[b.dataset.id];db.doc('config/roles').set({members:m}).then(()=>toast('Staff removed')).catch(()=>toast('Failed'))},
  tMe(){const n=val('t_me').toUpperCase();if(!n)return toast('Enter a name');db.doc('config/roles').set({members:{...roles,[uid]:{name:n,role:'ACCOUNT'}}}).then(()=>toast('Name saved')).catch(()=>toast('Failed'))},
