@@ -785,7 +785,7 @@ function readJs(strict){const sizes={};document.querySelectorAll('[data-sz]').fo
 let assets=null,dls=null;const imgC={};
 const okRef=r=>/^[ad]:[A-Za-z0-9_-]{4,64}$/.test(r||'');
 const imgT=(r,c='thumb')=>okRef(r)?`<img data-ref="${esc(r)}" class="${c}" alt="">`:'';
-async function hydr(){for(const im of document.querySelectorAll('img[data-ref]')){if(im.getAttribute('src'))continue;const r=im.dataset.ref;
+async function hydr(){for(const im of document.querySelectorAll('img[data-ref]')){if(im.getAttribute('src'))continue;const r=im.dataset.ref;if(im.dataset.fb&&!im.onerror){const fb=im.dataset.fb==='L'?LOGO:QR;im.onerror=()=>{im.onerror=null;im.removeAttribute('crossorigin');im.src=fb};setTimeout(()=>{if(!im.getAttribute('src'))im.src=fb},4000)}
  if(r[0]==='a'){im.crossOrigin='anonymous';im.src=window.__blob?window.__blob(r.slice(2)):'/_blob/'+r.slice(2);continue}if(imgC[r]){im.src=imgC[r];continue}
  if(!db)continue;try{const d=await db.doc('imgs/'+r.slice(2)).get();const v=d.exists&&d.data().d;if(typeof v==='string'&&v.startsWith('data:image/')){imgC[r]=v;document.querySelectorAll('img[data-ref]').forEach(x=>{if(x.dataset.ref===r)x.src=v})}}catch(e){}}}
 function shrink(file,max){return new Promise((ok,no)=>{const u=URL.createObjectURL(file);const im=new Image();im.onload=()=>{const k=Math.min(1,max/Math.max(im.width,im.height));const c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(c)};im.onerror=()=>{URL.revokeObjectURL(u);no(new Error('Not an image'))};im.src=u})}
@@ -866,7 +866,7 @@ function invoice(j0){const G=invGrpJobs(j0);const J=G||[j0];const j=G?{...J[0],i
  let it=[],tot=0,pd=0;J.forEach(x=>{const r=invItems(x);if(G)r.it[0]={...r.it[0],d:r.it[0].d+' ('+(x.js?.jobName||x.jobName||x.code)+')'};it=it.concat(r.it);tot+=r.tot;pd+=r.pd});
  const dt=j.submittedAt||j.invAt||Date.now();const jT=G?J.map(x=>jobT(x)).join(' + '):jobT(j);
  const due=dmy(dt+termDays(j)*864e5);
- const logo=okRef(co.logo)?imgT(co.logo,''):`<img src="${LOGO}" alt="">`,qr=okRef(co.qr)?imgT(co.qr,''):`<img src="${QR}" alt="">`;
+ const logo=okRef(co.logo)?imgT(co.logo,'').replace('<img ','<img data-fb="L" '):`<img src="${LOGO}" alt="">`,qr=okRef(co.qr)?imgT(co.qr,'').replace('<img ','<img data-fb="Q" '):`<img src="${QR}" alt="">`;
  const tp=co.invTpl||'CLASSIC';
  if(tp!=='CLASSIC')return `<div class="sheet inv2 t${tp}" id="sheet"><div class="xhd"><div class="xbrand">${logo}<div><div class="xcnm">${esc(co.name)}</div><div class="xcad">${esc(co.addr)}
 Tel: ${esc(co.tel)}</div></div></div><div class="xttl"><div class="xbig">INVOICE</div><div class="xno">${esc(j.invNo||'')}</div></div></div>
