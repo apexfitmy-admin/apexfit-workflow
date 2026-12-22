@@ -31,7 +31,10 @@ function showLogin(mode){let el=document.getElementById('lg');if(!el){const st=d
  el.querySelector('#lg_sw').onclick=()=>showLogin(up?'in':'up');
  const fp=el.querySelector('#lg_fp');if(fp)fp.onclick=async()=>{const e=el.querySelector('#lg_e').value.trim();if(!e)return er('Enter your email first');const {error}=await sb.auth.resetPasswordForEmail(e,{redirectTo:location.origin+location.pathname});er(error?error.message:'Password reset email sent. Check your inbox.')};
  el.querySelector('form').onsubmit=async ev=>{ev.preventDefault();er('');const e=el.querySelector('#lg_e').value.trim(),p=el.querySelector('#lg_p').value;
-  const r=up?await sb.auth.signUp({email:e,password:p}):await sb.auth.signInWithPassword({email:e,password:p});
+  const bt=el.querySelector('button[type=submit]'),bl=bt.textContent;bt.disabled=true;bt.textContent=up?'Creating…':'Signing In…';
+  const to=new Promise(res=>setTimeout(()=>res({error:{message:'Server not responding. The database may be restarting or busy. Please try again in 1-2 minutes.'}}),20000));
+  let r;try{r=await Promise.race([up?sb.auth.signUp({email:e,password:p}):sb.auth.signInWithPassword({email:e,password:p}),to])}catch(x){r={error:{message:'Cannot reach the server: '+(x&&x.message||x)}}}
+  bt.disabled=false;bt.textContent=bl;
   if(r.error)return er(r.error.message);if(up&&!r.data.session)return er('Account created. Check your email to confirm, then sign in.')}}
 function hideLogin(){const el=document.getElementById('lg');if(el)el.remove()}
 function addSignOut(){const w=document.querySelector('.who');if(!w||document.getElementById('soBtn'))return;const b=document.createElement('button');b.id='soBtn';b.textContent='Sign Out';b.onclick=async()=>{await sb.auth.signOut();location.reload()};w.insertBefore(b,w.firstChild)}
