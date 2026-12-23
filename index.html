@@ -242,7 +242,7 @@ function card(j){const s=ST[SI[j.stage]]||ST[0];const d=dLeft(j.dueDate);const m
 function renderMain(force){if(!force&&(view==='team'||view==='memo'||view==='dash'||view==='exp'||view==='leads'||view==='claim')){const ae=document.activeElement;if(ae&&ae.closest&&ae.closest('#main')&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName)&&!['dMon','dSales','lM','lS'].includes(ae.id))return}
  let all=Object.values(jobs).sort((a,b)=>(a.dueDate||'9').localeCompare(b.dueDate||'9'));
  if(me&&me.role==='SALES')all=all.filter(j=>sameS(j,me.name));if(me&&me.role==='AGENT'){const au=agUid();all=all.filter(j=>isAgJob(j,au))}
- const myQ=all.filter(j=>me&&j.stage!=='siap'&&(ST[SI[j.stage]].r===me.role)&&(me.role!=='DESIGNER'||!j.designer||!me.name||j.designer===String(me.name).toUpperCase()));
+ const myQ=all.filter(j=>me&&j.stage!=='siap'&&(ST[SI[j.stage]].r===me.role)&&(me.role!=='DESIGNER'||desSee(j,String(me.name||'').toUpperCase())));
  const pcQ=me&&me.role==='ACCOUNT'&&realAdmin()?all.filter(pendC):[];
  const vpQ=me&&me.role==='ACCOUNT'?all.filter(j=>needChk(j)&&j.stage!=='akaun'):[];
  const rjQ=me&&(me.role==='SALES'||me.role==='AGENT')?all.filter(j=>j.payChk==='REJ'):[];const rjU=preview?[]:rjQ.filter(j=>j.payRej&&!j.payRej.read);
@@ -266,7 +266,7 @@ function renderMain(force){if(!force&&(view==='team'||view==='memo'||view==='das
    :`<p class="empty">No tasks for ${me?ROLES[me.role]:'you'} right now.${me&&me.role==='SALES'?' Press “+ New Mockup” or “+ Submit Job” to start a new job.':''}</p>`;
  }else if(view==='board'){
   const r=me&&me.role,mn=String(me&&me.name||'').toUpperCase(),lanes=r==='DESIGNER'?[0,1,3,7]:r==='OPERATION'?[1,3,4,5,7]:LANES;
-  h+=`<div class="board">${lanes.map(gi=>{let l=all.filter(j=>gOf(j)===gi);if(gi===7&&r==='DESIGNER')l=l.filter(j=>dPart(j,mn));if(gi===7&&r==='OPERATION')l=l.filter(j=>opBy(j)===mn);
+  h+=`<div class="board">${lanes.map(gi=>{let l=all.filter(j=>gOf(j)===gi);if(r==='DESIGNER'&&(gi===0||gi===3))l=l.filter(j=>desSee(j,mn));if(gi===7&&r==='DESIGNER')l=l.filter(j=>dPart(j,mn));if(gi===7&&r==='OPERATION')l=l.filter(j=>opBy(j)===mn);
    const nt=gi===0&&r==='DESIGNER'?all.filter(j=>j.stage==='mockup'&&!j.designer).length:0;const pc=gi===1&&r==='OPERATION'?`<div class="bnr" style="margin:4px 0 8px"><b style="font-size:20px">${l.reduce((a,j)=>a+pcs(j),0)} Pcs</b><span>Upcoming</span></div>`:gi===0&&r==='DESIGNER'?`<div class="bnr" style="margin:4px 0 8px"><b style="font-size:20px">${nt} Form${nt===1?'':'s'}</b><span>Not Taken Yet</span></div>`:'';
    return `<section class="lane"><h3><span class="lt2">${ico(gi)}<span>${gi<7?LANES.indexOf(gi)+1+'. ':''}${esc(GR[gi])}</span></span> <span>${l.length} job</span></h3>${pc}${l.map(j=>gi===7&&r==='DESIGNER'?card(j).replace('</button>',`<span class="pill p" style="margin-top:6px">${dPart(j,mn)}</span></button>`):card(j)).join('')||'<p style="font-size:13px;color:var(--mut);margin:4px">Empty</p>'}</section>`}).join('')}</div>`;
  }else if(view==='leads'&&canLead()){h+=leadsView()}else if(view==='claim'&&(canClaim()||clAdm())){h+=claimView()}else if(view==='exp'&&realAdmin()&&me.role==='ACCOUNT'){h+=expPanel()}else if(view==='team'&&realAdmin()&&me.role==='ACCOUNT'){h+=team()}else if(view==='dash'||view==='team'){h+=attStrip()+myCommPanel()+dash(all)}else{
@@ -401,6 +401,7 @@ const cutPassed=d=>d<today()||(d===today()&&new Date().getHours()>=ATT_CUT);
 function effAtt(u,d){d=d||today();if(isOff(d))return{st:'OFF'};const a=attOf(u,d);if(a)return a;return cutPassed(d)?{st:'MC',auto:true}:null}
 const staffOf=r=>Object.entries(roles||{}).filter(([i,x])=>x&&x.role===r&&x.name).map(([i,x])=>({uid:i,name:String(x.name).toUpperCase(),emp:x.emp||'PERMANENT',fac:r==='DESIGNER'&&(x.emp==='CONTRACT'||x.emp==='INTERN')?.5:1}));
 function strength(r){const sat=isSat(today());const L=staffOf(r).map(x=>{const a=effAtt(x.uid);const w=a?attW(a.st):0;return{...x,st:a?a.st:'',auto:!!(a&&a.auto),until:a&&a.until||'',w:sat?Math.min(.5,w):w}});return{L,eff:L.reduce((t,x)=>t+x.w,0),cap:L.reduce((t,x)=>t+x.w*x.fac,0),tot:L.length,pres:L.filter(x=>x.w>0).length}}
+const desAway=n=>{const x=attByName(n);return !!(x&&x.st&&x.w===0)};const desSee=(j,mn)=>!j.designer||!mn||String(j.designer).toUpperCase()===mn||desAway(j.designer);
 const attByName=n=>{n=String(n||'').toUpperCase();for(const r of ATT_R){const x=strength(r).L.find(y=>y.name===n);if(x)return x}return null};
 const attAb=o=>{if(isOff(today()))return null;const x=attByName(o);if(!x)return null;if(!x.st)return{t:'Not Checked In'};if(x.w===0)return{t:x.st+(x.until&&x.until!==today()?' until '+fmtD(x.until):''),off:true};if(x.w<1)return{t:x.st};return x.st==='PRESENT'?null:{t:x.st}};
 const attLbl=x=>x.auto?'MC (No Check-In)':x.st;
