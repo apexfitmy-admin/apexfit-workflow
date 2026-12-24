@@ -6,7 +6,8 @@
 import webpush from "npm:web-push@3.6.7";
 import { createClient } from "npm:@supabase/supabase-js@2";
 
-const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
+function adminKey() { try { const k = JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") || "{}"); const v = k.default || Object.values(k)[0]; if (v) return String(v); } catch (_) { /* fall back */ } return Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!; }
+const sb = createClient(Deno.env.get("SUPABASE_URL")!, adminKey(), { auth: { persistSession: false } });
 const ROLE: Record<string, string> = { mockup: "DESIGNER", semak_mockup: "SALES", jobsheet: "SALES", akaun: "ACCOUNT", artwork: "DESIGNER", semak_artwork: "SALES", pola: "OPERATION", produksi: "LOGISTICS", delivery: "LOGISTICS" };
 const TXT: Record<string, string> = { mockup: "Designer Drafting", semak_mockup: "Mockup Review", jobsheet: "Fill & Submit Jobsheet", akaun: "Payment Check", artwork: "Designer Artwork", semak_artwork: "Artwork Review", pola: "Arrange Files", produksi: "Waiting For Print", delivery: "Delivery" };
 const up = (s: unknown) => String(s ?? "").trim().toUpperCase();
@@ -44,6 +45,9 @@ Deno.serve(async (req) => {
     const p = await req.json().catch(() => ({}));
     const rec = p.record, old = p.old_record;
     if (!rec || rec.coll !== "jobs" || p.type === "DELETE") return new Response("skip");
+    // Only trust the webhook payload if it matches what is really in the database now.
+    const cur = await getDoc(rec.path); const nd = rec.data || {};
+    if (!cur || cur.stage !== nd.stage || (cur.payChk || "") !== (nd.payChk || "") || up(cur.designer) !== up(nd.designer)) return new Response("stale");
     const list = notes(rec.data || {}, old?.data || null);
     if (!list.length) return new Response("none");
     const n = rec.data || {}, actor = up((n.history || []).slice(-1)[0]?.who);
