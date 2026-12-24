@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>APEXFIT Workflow</title>
-<link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="theme-color" content="#0b0b0b">
+<link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="manifest" href="manifest.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="APEXFIT"><meta name="theme-color" content="#0b0b0b">
 <script src="vendor-supabase.js?v=2.121.0"></script>
 <script src="config.js"></script>
 <script src="shim.js?v=3"></script>
@@ -256,7 +256,7 @@ function renderMain(force){if(!force&&(view==='team'||view==='memo'||view==='das
  if(view==='mine'){
   h+=`<div class="sum"><div><b>${myQ.length}</b><span>Jobs Waiting For ${me?ROLES[me.role]:''}</span></div>
   <div><b>${myQ.filter(j=>{const d=dLeft(j.dueDate);return d!==null&&d<=5}).length}</b><span>Due In 5 Days / Late</span></div>
-  <div><b>${all.filter(j=>j.stage!=='siap').length}</b><span>All Active Jobs</span></div></div>`+attStrip()+attNote(all)+jsdPanel();
+  <div><b>${all.filter(j=>j.stage!=='siap').length}</b><span>All Active Jobs</span></div></div>`+attStrip()+attNote(all)+pushPanel()+jsdPanel();
   if(me&&me.role==='SALES')h+=kpiPanel(me.name)+salesChart(me.name);
   if(me&&me.role==='AGENT')h+=agentTasks(all);
   if(rjQ.length)h+=`<h3 style="margin:14px 0 8px">Payment Rejected <span class="pill r">${rjQ.length}</span></h3><p class="note" style="margin:0 0 8px">Check with the customer, then open the job, press Edit Jobsheet and update the payment and receipt. Finance will check it again.</p><div class="g2" style="margin-bottom:16px">${rjQ.map(j=>`<div><span class="pill r">Rejected · ${esc(j.payRej?.note||'')}</span>${card(j)}</div>`).join('')}</div>`;
@@ -1035,12 +1035,31 @@ function jsdDel(id){const o=jsdAll();delete o[id];jsdPut(o)}
 document.addEventListener('input',e=>{if((mode==='newjs'||mode==='new')&&e.target.closest&&e.target.closest('#dr')){clearTimeout(jsdT);jsdT=setTimeout(jsdSave,1200)}});
 document.addEventListener('change',e=>{if((mode==='newjs'||mode==='new')&&e.target.closest&&e.target.closest('#dr')){clearTimeout(jsdT);jsdT=setTimeout(jsdSave,800)}});
 setInterval(()=>{if(mode==='newjs'||mode==='new')jsdSave()},15000);window.addEventListener('pagehide',()=>{if(mode==='newjs'||mode==='new')jsdSave()});
+let vapPub,pushBusy=false;
+if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+const pushOk=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window&&location.protocol!=='file:';
+const isIOS=()=>/iPhone|iPad|iPod/.test(navigator.userAgent),isStand=()=>window.matchMedia&&matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const pushKey=()=>'apx_push_'+(uid||'');
+function b64u(s){const p='='.repeat((4-s.length%4)%4),b=atob((s+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from([...b].map(c=>c.charCodeAt(0)))}
+async function hashS(t){const h=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return [...new Uint8Array(h)].slice(0,8).map(b=>b.toString(16).padStart(2,'0')).join('')}
+function loadVap(){if(vapPub!==undefined||!db)return;vapPub=null;db.doc('config/vapid').get().then(d=>{vapPub=d.exists&&d.data().pub||'';renderMain()}).catch(()=>{vapPub=''})}
+function pushPanel(){if(preview||!authed||!uid)return '';const on=localStorage.getItem(pushKey())&&window.Notification&&Notification.permission==='granted';
+ if(!pushOk()){return isIOS()&&!isStand()?`<section class="panel"><h3>🔔 Get Task Alerts On This iPhone</h3><p class="s" style="margin:0">Open this app from the Home Screen icon to turn on notifications: in Safari press Share ⬆, then <b>Add to Home Screen</b>, then open APEXFIT from that icon.</p></section>`:''}
+ loadVap();if(!vapPub)return vapPub===''&&me&&me.role==='ACCOUNT'&&realAdmin()?`<section class="panel"><h3>🔔 Phone Notifications</h3><p class="s" style="margin:0">Not set up yet. Finish the Supabase push setup first.</p></section>`:'';
+ if(on)return `<p class="s" style="margin:0 0 10px">🔔 Phone notifications are on for this device. <button class="ghost" data-a="pushOff" style="min-height:28px;font-size:12px;margin-left:6px">Turn Off</button></p>`;
+ if(Notification.permission==='denied')return `<section class="panel"><h3>🔔 Notifications Blocked</h3><p class="s" style="margin:0">Notifications for this app are blocked. Allow them in your phone or browser settings, then come back here.</p></section>`;
+ return `<section class="panel" style="border:2px solid var(--em)"><h3>🔔 Get Task Alerts On This Device</h3><p class="s">Get a notification on this phone or computer when a new task comes to you, even when the app is closed.</p><button class="pri" data-a="pushOn"${pushBusy?' disabled':''}>${pushBusy?'Turning On…':'Turn On Notifications'}</button></section>`}
 function jsdPanel(){if(preview)return '';const L=Object.entries(jsdAll()).sort((a,b)=>b[1].at-a[1].at);if(!L.length)return '';
  return `<section class="panel"><h3>My Drafts (${L.length})</h3><p class="s">Mockup forms and jobsheets you started but have not submitted. Saved automatically on this device. Only you can see them.</p><div class="scroll" style="margin-top:8px"><table><thead><tr><th>Form</th><th>Job Name</th><th>Customer</th><th>Type Of Order</th><th style="text-align:right">Pcs</th><th>Last Saved</th><th></th></tr></thead><tbody>${L.map(([id,d])=>{const mk=d.kind==='mk',s=mk?(d.mk||{}):(d.js||{}),q=mk?0:Object.values(s.sizes||{}).reduce((a,b)=>a+(+b||0),0);return `<tr><td>${mk?'<span class="pill">New Mockup</span>':'<span class="pill">Submit Job</span>'}</td><td><b>${esc(s.jobName||'(No Name Yet)')}</b></td><td>${esc(s.customerName||(d.lead&&(d.lead.name||d.lead.phone))||s.phone||'—')}</td><td>${esc(s.orderType||'—')}</td><td style="text-align:right">${q||'—'}</td><td>${esc(new Date(d.at).toLocaleString('en-MY',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}))}</td><td style="white-space:nowrap"><button class="pri" data-a="jsdOpen" data-id="${esc(id)}">Continue</button> <button class="dang" data-a="jsdRm" data-id="${esc(id)}">Delete</button></td></tr>`}).join('')}</tbody></table></div></section>`}
 const leadBnr=()=>leadSrc?`<div class="bnr inf" style="margin:0 0 12px">📞 <span>From Lead: <b>${esc(leadSrc.phone)}</b>${leadSrc.name?' · '+esc(leadSrc.name):''} · ${esc(leadSrc.src||'')}</span></div>`:'';
 
 /* ---------- actions ---------- */
 const A={
+ async pushOn(){if(!pushOk()||!vapPub)return;pushBusy=true;renderMain(true);try{const perm=await Notification.requestPermission();if(perm!=='granted'){toast('Notifications not allowed');return}
+  const reg=await navigator.serviceWorker.register('sw.js');await navigator.serviceWorker.ready;let sub=await reg.pushManager.getSubscription();if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(vapPub)});
+  const j=sub.toJSON(),h=await hashS(j.endpoint);await db.doc('push/'+uid+'_'+h).set({uid,sub:j,owner:!!isOwn,name:me&&me.name||'',ua:navigator.userAgent.slice(0,120),at:Date.now()});localStorage.setItem(pushKey(),h);toast('Notifications turned on for this device')}
+  catch(e){toast('Could not turn on notifications. Try again.')}finally{pushBusy=false;renderMain(true)}},
+ async pushOff(){try{const h=localStorage.getItem(pushKey());const reg=await navigator.serviceWorker.getRegistration();const sub=reg&&await reg.pushManager.getSubscription();if(sub)await sub.unsubscribe();if(h)await db.doc('push/'+uid+'_'+h).delete().catch(()=>{})}catch(e){}localStorage.removeItem(pushKey());renderMain(true);toast('Notifications turned off for this device')},
  jsdOpen(b){const d=jsdAll()[b.dataset.id];if(!d)return toast('Draft not found');if(d.kind==='mk'){mkSrc=JSON.parse(JSON.stringify(d.mk||{}));leadSrc=d.lead||null;jsdId=b.dataset.id;openId=null;mode='new';$('#ov').classList.add('on');renderDrawer();$('#dr').scrollTop=0;return}dupSrc={js:JSON.parse(JSON.stringify(d.js||{})),draft:true};leadSrc=d.lead||null;jsdId=b.dataset.id;openId=null;mode='newjs';pendId=mkId();$('#ov').classList.add('on');renderDrawer();$('#dr').scrollTop=0},
  jsdRm(b){if(!b.dataset.c){b.dataset.c=1;b.textContent='Press Again To Delete';return}jsdDel(b.dataset.id);renderMain(true);toast('Draft deleted')},
  dupJs(b){const j=jobs[b.dataset.id];if(!j||!j.js)return;const c=JSON.parse(JSON.stringify(j.js));['payType','payAmount','payDate','payRef','payRcpt','dateNeeded','orderType'].forEach(k=>delete c[k]);c.jobName=String(c.jobName||j.jobName||'')+' (COPY)';
